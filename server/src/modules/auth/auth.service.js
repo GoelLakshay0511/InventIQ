@@ -33,6 +33,39 @@ function hashOtp(otp) {
 // ── OTP: Send ─────────────────────────────────────────────────────────────────
 
 /**
+ * Shared helper: enforces resend cooldown, persists OTP hash, sends email,
+ * and cleans up the OTP record if email dispatch fails (so users aren't locked out for 60s).
+ */
+async function dispatchRegistrationOtpRecord(emailLower, storeName) {
+  // Enforce resend cooldown: check if an unexpired record exists that was
+  // created less than OTP_RESEND_COOLDOWN_SECONDS ago.
+  const existing = await EmailVerification.findOne({ email: emailLower });
+  if (existing) {
+    const ageSeconds = (Date.now() - existing.createdAt.getTime()) / 1000;
+    if (ageSeconds < OTP_RESEND_COOLDOWN_SECONDS) {
+      const waitSeconds = Math.ceil(OTP_RESEND_COOLDOWN_SECONDS - ageSeconds);
+      const err = new Error(`Please wait ${waitSeconds}s before requesting a new code.`);
+      err.statusCode = 429;
+      err.waitSeconds = waitSeconds;
+      throw err;
+    }
+    // Old entry exists but cooldown passed — delete it and issue a fresh one
+    await EmailVerification.deleteOne({ email: emailLower });
+  }
+
+  const otp = generateOtp();
+  const otpHash = hashOtp(otp);
+
+  await EmailVerification.create({ email: emailLower, otpHash });
+  try {
+    await sendOtpEmail(emailLower, otp, storeName || '');
+  } catch (mailErr) {
+    await EmailVerification.deleteOne({ email: emailLower }).catch(() => {});
+    throw mailErr;
+  }
+}
+
+/**
  * Step 1 of new registration flow.
  * Validates that email & phone aren't already taken, then sends a 6-digit OTP.
  *
@@ -64,27 +97,7 @@ async function sendRegistrationOtp({ email, phone, storeName }) {
     throw err;
   }
 
-  // Enforce resend cooldown: check if an unexpired record exists that was
-  // created less than OTP_RESEND_COOLDOWN_SECONDS ago.
-  const existing = await EmailVerification.findOne({ email: emailLower });
-  if (existing) {
-    const ageSeconds = (Date.now() - existing.createdAt.getTime()) / 1000;
-    if (ageSeconds < OTP_RESEND_COOLDOWN_SECONDS) {
-      const waitSeconds = Math.ceil(OTP_RESEND_COOLDOWN_SECONDS - ageSeconds);
-      const err = new Error(`Please wait ${waitSeconds}s before requesting a new code.`);
-      err.statusCode = 429;
-      err.waitSeconds = waitSeconds;
-      throw err;
-    }
-    // Old entry exists but cooldown passed — delete it and issue a fresh one
-    await EmailVerification.deleteOne({ email: emailLower });
-  }
-
-  const otp = generateOtp();
-  const otpHash = hashOtp(otp);
-
-  await EmailVerification.create({ email: emailLower, otpHash });
-  await sendOtpEmail(emailLower, otp, storeName || '');
+  await dispatchRegistrationOtpRecord(emailLower, storeName);
 
   return { message: 'Verification code sent to your email.' };
 }
@@ -103,24 +116,7 @@ async function resendRegistrationOtp({ email, storeName }) {
   }
 
   const emailLower = email.toLowerCase().trim();
-
-  // Check cooldown
-  const existing = await EmailVerification.findOne({ email: emailLower });
-  if (existing) {
-    const ageSeconds = (Date.now() - existing.createdAt.getTime()) / 1000;
-    if (ageSeconds < OTP_RESEND_COOLDOWN_SECONDS) {
-      const waitSeconds = Math.ceil(OTP_RESEND_COOLDOWN_SECONDS - ageSeconds);
-      const err = new Error(`Please wait ${waitSeconds}s before requesting a new code.`);
-      err.statusCode = 429;
-      err.waitSeconds = waitSeconds;
-      throw err;
-    }
-    await EmailVerification.deleteOne({ email: emailLower });
-  }
-
-  const otp = generateOtp();
-  await EmailVerification.create({ email: emailLower, otpHash: hashOtp(otp) });
-  await sendOtpEmail(emailLower, otp, storeName || '');
+  await dispatchRegistrationOtpRecord(emailLower, storeName);
 
   return { message: 'A new verification code has been sent.' };
 }
@@ -476,7 +472,12 @@ async function sendPasswordResetOtp({ phone, email }) {
 
   const otp = generateOtp();
   await PasswordReset.create({ phone, email: targetEmail, otpHash: hashOtp(otp) });
-  await sendPasswordResetEmail(targetEmail, otp, user.name);
+  try {
+    await sendPasswordResetEmail(targetEmail, otp, user.name);
+  } catch (mailErr) {
+    await PasswordReset.deleteOne({ phone }).catch(() => {});
+    throw mailErr;
+  }
 
   return { maskedEmail: maskEmail(targetEmail) };
 }
