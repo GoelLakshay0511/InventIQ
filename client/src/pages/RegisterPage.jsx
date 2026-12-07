@@ -467,10 +467,12 @@ export default function RegisterPage() {
                   </button>
                 </div>
 
-                {/* Dev hint */}
-                <div style={{ background: '#fefce8', border: '1px solid #fde68a', borderRadius: '.75rem', padding: '.75rem 1rem', fontSize: '.8rem', color: '#78350f' }}>
-                  <strong>💡 Development mode:</strong> If no email arrives, check your <strong>server terminal</strong> — the OTP is printed there.
-                </div>
+                {/* Dev hint (only shown in local development) */}
+                {import.meta.env.DEV && (
+                  <div style={{ background: '#fefce8', border: '1px solid #fde68a', borderRadius: '.75rem', padding: '.75rem 1rem', fontSize: '.8rem', color: '#78350f' }}>
+                    <strong>💡 Development mode:</strong> If no email arrives, check your <strong>server terminal</strong> — the OTP is printed there.
+                  </div>
+                )}
 
                 {/* Verify button */}
                 <button type="submit" disabled={loading || otp.length < 6} className="iq-submit"
