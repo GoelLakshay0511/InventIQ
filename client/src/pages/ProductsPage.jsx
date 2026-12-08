@@ -624,7 +624,10 @@ export default function ProductsPage() {
             type="button"
             onClick={() => {
               setLowStockOnly(!lowStockOnly);
-              if (!lowStockOnly) setTopSellersOnly(false);
+              if (!lowStockOnly) {
+                setTopSellersOnly(false);
+                setExpiringOnly(false);
+              }
             }}
             className={`text-xs px-2.5 py-1 rounded-xl font-bold shrink-0 border flex items-center gap-1 transition-all ${
               lowStockOnly
@@ -642,7 +645,10 @@ export default function ProductsPage() {
             type="button"
             onClick={() => {
               setTopSellersOnly(!topSellersOnly);
-              if (!topSellersOnly) setLowStockOnly(false);
+              if (!topSellersOnly) {
+                setLowStockOnly(false);
+                setExpiringOnly(false);
+              }
             }}
             className={`text-xs px-2.5 py-1 rounded-xl font-bold shrink-0 border flex items-center gap-1 transition-all ${
               topSellersOnly
@@ -679,13 +685,14 @@ export default function ProductsPage() {
           <p className="text-4xl mb-3">🔍</p>
           <p className="font-semibold text-gray-600 text-sm">No products match your search.</p>
           <p className="text-xs text-gray-400 mt-1">Try clearing your filters or search terms.</p>
-          {(search || selectedCategory !== 'ALL' || topSellersOnly || lowStockOnly) && (
+          {(search || selectedCategory !== 'ALL' || topSellersOnly || lowStockOnly || expiringOnly) && (
             <button
               onClick={() => {
                 setSearch('');
                 setSelectedCategory('ALL');
                 setTopSellersOnly(false);
                 setLowStockOnly(false);
+                setExpiringOnly(false);
               }}
               className="btn-outline text-xs mt-4 py-1.5 px-3"
             >
@@ -793,7 +800,11 @@ export default function ProductsPage() {
                           return (
                             <button
                               type="button"
-                              onClick={() => setBatchesProduct(p)}
+                              onClick={() => {
+                                setOpeningBatchNo('ORIG-01');
+                                setOpeningExpiry('');
+                                setBatchesProduct(p);
+                              }}
                               className={`px-2 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1 ${badgeClass}`}
                               title="View Batches & FEFO Order"
                             >
@@ -908,7 +919,20 @@ export default function ProductsPage() {
                       <span className="text-[11px] text-gray-400 truncate max-w-[120px]">
                         {p.distributorId?.name ? `📦 ${p.distributorId.name}` : '—'}
                       </span>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpeningBatchNo('ORIG-01');
+                            setOpeningExpiry('');
+                            setBatchesProduct(p);
+                          }}
+                          className="text-xs bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200 px-2 py-1.5 rounded-lg font-bold flex items-center gap-1 transition-colors"
+                          title="View Batches & FEFO Order"
+                        >
+                          <Layers size={12} />
+                          <span>{Array.isArray(p.batches) && p.batches.length > 0 ? `${p.batches.length}B` : 'Batches'}</span>
+                        </button>
                         <button
                           onClick={() => setRestockProduct(p)}
                           className="text-xs bg-primary-50 text-primary-700 hover:bg-primary-100 border border-primary-200 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition-colors"
