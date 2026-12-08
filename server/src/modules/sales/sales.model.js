@@ -30,6 +30,14 @@ const salesLogSchema = new mongoose.Schema(
       enum: ['manual', 'csv', 'voice', 'ocr'],
       default: 'manual',
     },
+    // FEFO audit trail: which batches were deducted for this sale
+    batchDeductions: [
+      {
+        batchNumber: String,
+        quantity: Number,
+        expiryDate: Date,
+      },
+    ],
   },
   { timestamps: true }
 );

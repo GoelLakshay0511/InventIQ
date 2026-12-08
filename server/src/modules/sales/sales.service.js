@@ -3,7 +3,26 @@ const SalesLog = require('./sales.model');
 const Product = require('../products/product.model');
 
 /**
- * Batch insert sales log entries and deduct stock in bulk.
+ * Sort batches in FEFO order (First Expired, First Out).
+ * Dated batches come first sorted by earliest expiryDate;
+ * undated batches (e.g. legacy opening stock) follow in FIFO order.
+ */
+function sortBatchesFEFO(batches) {
+  return [...batches].sort((a, b) => {
+    if (a.expiryDate && b.expiryDate) {
+      const diff = new Date(a.expiryDate) - new Date(b.expiryDate);
+      if (diff !== 0) return diff;
+    } else if (a.expiryDate && !b.expiryDate) {
+      return -1;
+    } else if (!a.expiryDate && b.expiryDate) {
+      return 1;
+    }
+    return new Date(a.receivedAt || 0) - new Date(b.receivedAt || 0);
+  });
+}
+
+/**
+ * Batch insert sales log entries and deduct stock using FEFO (First Expired, First Out).
  * @param {string} userId
  * @param {Array<{productId, quantitySold, date, source}>} entries
  */
@@ -14,36 +33,72 @@ async function batchLogSales(userId, entries) {
     throw err;
   }
 
-  // Stamp userId on every entry before bulk insert
-  const docs = entries.map((e) => ({
-    userId,
-    productId: e.productId,
-    quantitySold: e.quantitySold,
-    date: e.date ? new Date(e.date) : new Date(),
-    source: e.source || 'manual',
-  }));
+  // Group entries by productId so we load & save each Product once
+  const productIds = [...new Set(entries.map((e) => e.productId.toString()))];
+  const products = await Product.find({ _id: { $in: productIds }, userId });
+  const productMap = new Map(products.map((p) => [p._id.toString(), p]));
+
+  const docs = [];
+
+  for (const e of entries) {
+    const pid = e.productId.toString();
+    const product = productMap.get(pid);
+    const qtyToSell = Number(e.quantitySold) || 0;
+    const batchDeductions = [];
+
+    if (product && qtyToSell > 0) {
+      if (product.batches && product.batches.length > 0) {
+        // Account for any legacy unbatched stock before FEFO deduction
+        const batchSum = product.batches.reduce((sum, b) => sum + (b.quantity || 0), 0);
+        const unbatched = Math.max(0, (product.currentStock || 0) - batchSum);
+        if (unbatched > 0) {
+          product.batches.push({
+            batchNumber: 'OPENING-STOCK',
+            quantity: unbatched,
+            expiryDate: null,
+            receivedAt: product.createdAt || new Date(),
+          });
+        }
+
+        const sorted = sortBatchesFEFO(product.batches);
+        let remaining = qtyToSell;
+
+        for (const batch of sorted) {
+          if (remaining <= 0) break;
+          if ((batch.quantity || 0) <= 0) continue;
+          const take = Math.min(batch.quantity, remaining);
+          batch.quantity -= take;
+          remaining -= take;
+          batchDeductions.push({
+            batchNumber: batch.batchNumber,
+            quantity: take,
+            expiryDate: batch.expiryDate || null,
+          });
+        }
+
+        product.batches = sorted.filter((b) => b.quantity > 0);
+        product.currentStock = product.batches.reduce((sum, b) => sum + b.quantity, 0);
+      } else {
+        product.currentStock = Math.max(0, (product.currentStock || 0) - qtyToSell);
+      }
+    }
+
+    docs.push({
+      userId,
+      productId: e.productId,
+      quantitySold: qtyToSell,
+      date: e.date ? new Date(e.date) : new Date(),
+      source: e.source || 'manual',
+      batchDeductions,
+    });
+  }
+
+  // Persist updated product stocks & batches
+  await Promise.all(
+    Array.from(productMap.values()).map((p) => p.save())
+  );
 
   const inserted = await SalesLog.insertMany(docs, { ordered: false });
-
-  // ── Bulk-update currentStock for each affected product ─────────────────────
-  // Aggregate total sold per product from this batch
-  const stockDelta = {};
-  for (const doc of docs) {
-    const key = doc.productId.toString();
-    stockDelta[key] = (stockDelta[key] || 0) + doc.quantitySold;
-  }
-
-  const bulkOps = Object.entries(stockDelta).map(([productId, totalSold]) => ({
-    updateOne: {
-      filter: { _id: new mongoose.Types.ObjectId(productId), userId },
-      update: { $inc: { currentStock: -totalSold } },
-    },
-  }));
-
-  if (bulkOps.length > 0) {
-    await Product.bulkWrite(bulkOps);
-  }
-
   return inserted;
 }
 

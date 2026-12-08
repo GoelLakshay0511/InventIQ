@@ -1,5 +1,41 @@
 const mongoose = require('mongoose');
 
+const batchSchema = new mongoose.Schema(
+  {
+    batchNumber: {
+      type: String,
+      trim: true,
+      default: 'BATCH-DEFAULT',
+    },
+    quantity: {
+      type: Number,
+      required: true,
+      min: [0, 'Batch quantity cannot be negative'],
+    },
+    expiryDate: {
+      type: Date,
+      default: null,
+    },
+    receivedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    costPrice: {
+      type: Number,
+      min: 0,
+    },
+    invoiceNumber: {
+      type: String,
+      trim: true,
+    },
+    supplierName: {
+      type: String,
+      trim: true,
+    },
+  },
+  { _id: true }
+);
+
 const productSchema = new mongoose.Schema(
   {
     userId: {
@@ -37,6 +73,11 @@ const productSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: [0, 'Stock cannot be negative'],
+    },
+    // Batch-wise stock tracking for FEFO (First Expired, First Out) & expiry alerts
+    batches: {
+      type: [batchSchema],
+      default: [],
     },
     // Computed or manually set; used to trigger reorder alerts
     reorderPoint: {

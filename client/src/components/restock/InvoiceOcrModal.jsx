@@ -23,6 +23,7 @@ export default function InvoiceOcrModal({ isOpen, onClose }) {
   const [filePreviewUrl, setFilePreviewUrl] = useState(null);
   const [scannedData, setScannedData] = useState(null);
   const [editedItems, setEditedItems] = useState([]);
+  const [showRawOcr, setShowRawOcr] = useState(false);
 
   /* ── Scan invoice mutation ──────────────────────────────────────────────── */
   const scanMutation = useMutation({
@@ -60,6 +61,7 @@ export default function InvoiceOcrModal({ isOpen, onClose }) {
       qc.invalidateQueries({ queryKey: ['top-sellers'] });
       qc.invalidateQueries({ queryKey: ['reorder-suggestions'] });
       qc.invalidateQueries({ queryKey: ['distributors'] });
+      qc.invalidateQueries({ queryKey: ['expiry-alerts'] });
       handleClose();
     },
     onError: (err) => {
@@ -97,6 +99,14 @@ export default function InvoiceOcrModal({ isOpen, onClose }) {
       target.newStock = target.currentStock + newQty;
       target.subtotal = newQty * (target.unitCost || 0);
       copy[index] = target;
+      return copy;
+    });
+  };
+
+  const updateItemField = (index, field, value) => {
+    setEditedItems((prev) => {
+      const copy = [...prev];
+      copy[index] = { ...copy[index], [field]: value };
       return copy;
     });
   };
@@ -239,16 +249,39 @@ export default function InvoiceOcrModal({ isOpen, onClose }) {
                   {scannedData.invoiceNumber}
                 </span>
               </div>
-              <button
-                onClick={() => {
-                  setScannedData(null);
-                  setEditedItems([]);
-                }}
-                className="text-xs text-primary-600 hover:underline flex items-center gap-1 font-semibold"
-              >
-                <RefreshCw size={12} /> Scan Another Bill
-              </button>
+              <div className="flex items-center gap-2">
+                {scannedData.ocrEngine === 'tesseract.js' && (
+                  <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                    Tesseract OCR{scannedData.ocrConfidence ? ` (${scannedData.ocrConfidence}%)` : ''}
+                  </span>
+                )}
+                {scannedData.rawOcrText && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRawOcr((v) => !v)}
+                    className="text-[11px] text-gray-600 hover:text-gray-900 underline font-medium"
+                  >
+                    {showRawOcr ? 'Hide OCR Text' : 'Raw OCR Text'}
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    setScannedData(null);
+                    setEditedItems([]);
+                    setShowRawOcr(false);
+                  }}
+                  className="text-xs text-primary-600 hover:underline flex items-center gap-1 font-semibold"
+                >
+                  <RefreshCw size={12} /> Scan Another Bill
+                </button>
+              </div>
             </div>
+
+            {showRawOcr && scannedData.rawOcrText && (
+              <pre className="bg-gray-900 text-gray-100 text-[10px] p-3 rounded-xl max-h-36 overflow-y-auto whitespace-pre-wrap font-mono">
+                {scannedData.rawOcrText}
+              </pre>
+            )}
 
             {/* Detected Line Items Table */}
             <div className="border border-gray-200 rounded-xl overflow-hidden shadow-2xs">
@@ -272,6 +305,27 @@ export default function InvoiceOcrModal({ isOpen, onClose }) {
                         {item.unitCost > 0 && (
                           <span className="text-gray-400">· @₹{item.unitCost}/unit</span>
                         )}
+                      </div>
+                      {/* Batch # & Expiry Date (FEFO) */}
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
+                        <input
+                          type="text"
+                          value={item.batchNumber || ''}
+                          onChange={(e) => updateItemField(idx, 'batchNumber', e.target.value)}
+                          placeholder="Batch #"
+                          className="text-[11px] px-2 py-1 border border-gray-200 rounded-lg w-28 bg-gray-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary-500"
+                          title="Batch Number"
+                        />
+                        <div className="flex items-center gap-1">
+                          <span className="text-[10px] text-gray-400 font-medium">Exp:</span>
+                          <input
+                            type="date"
+                            value={item.expiryDate || ''}
+                            onChange={(e) => updateItemField(idx, 'expiryDate', e.target.value)}
+                            className="text-[11px] px-2 py-1 border border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary-500"
+                            title="Batch Expiry Date"
+                          />
+                        </div>
                       </div>
                     </div>
 

@@ -30,5 +30,6 @@ Thumbs.db
 *.njsproj
 *.sln
 
-# ─── Uploads (local dev) ─────────────────────────────────────────────────────
+# ─── Uploads & OCR Cache (local dev) ─────────────────────────────────────────
 server/uploads/
+*.traineddata

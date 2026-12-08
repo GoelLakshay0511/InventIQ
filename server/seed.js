@@ -215,8 +215,30 @@ async function seed() {
     console.log(`ℹ️  ${existingProds.length} products already exist. Skipping.`);
     products = existingProds;
   } else {
+    const getSeedExpiry = (category, idx) => {
+      const daysMap = {
+        Dairy: 3 + (idx % 4),
+        Biscuits: 35 + (idx % 20),
+        Noodles: 45 + (idx % 15),
+        Snacks: 40 + (idx % 20),
+        Beverages: idx > 28 ? 12 : 120 + (idx % 45),
+        Breakfast: 14,
+        'Edible Oil': 110 + (idx % 30),
+        'Flour & Grains': 90 + (idx % 30),
+        Pulses: 120 + (idx % 30),
+        'Salt & Sugar': 240,
+        'Personal Care': 180 + (idx % 60),
+        Household: 210 + (idx % 60),
+        'Tea & Coffee': 150 + (idx % 40),
+      };
+      const daysAhead = daysMap[category] ?? 90;
+      const d = new Date();
+      d.setDate(d.getDate() + daysAhead);
+      return d;
+    };
+
     products = await Product.insertMany(
-      PRODUCT_TEMPLATES.map(p => ({
+      PRODUCT_TEMPLATES.map((p, idx) => ({
         userId: user._id,
         name: p.name,
         category: p.category,
@@ -224,6 +246,15 @@ async function seed() {
         unit: p.unit,
         packSize: p.packSize,
         currentStock: p.currentStock,
+        batches: p.currentStock > 0 ? [
+          {
+            batchNumber: `ORIG-${String(idx + 1).padStart(2, '0')}`,
+            quantity: p.currentStock,
+            expiryDate: getSeedExpiry(p.category, idx),
+            receivedAt: new Date(Date.now() - 10 * 86400000),
+            costPrice: p.costPrice,
+          },
+        ] : [],
         reorderPoint: Math.ceil(p.avgDailySales * 3 + 2), // rough reorder point
         distributorId: distributors[p.distIdx]._id,
         costPrice: p.costPrice,

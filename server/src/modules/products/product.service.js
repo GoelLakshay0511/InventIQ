@@ -105,6 +105,21 @@ async function createProduct(userId, data) {
     delete productData.sellingPrice;
   }
 
+  // Initialize batch if starting stock > 0
+  if ((productData.currentStock || 0) > 0 && (!productData.batches || productData.batches.length === 0)) {
+    productData.batches = [
+      {
+        batchNumber: data.batchNumber || 'OPENING-STOCK',
+        quantity: productData.currentStock,
+        expiryDate: data.expiryDate ? new Date(data.expiryDate) : null,
+        receivedAt: new Date(),
+        costPrice: productData.costPrice,
+      },
+    ];
+  }
+  delete productData.batchNumber;
+  delete productData.expiryDate;
+
   const product = await Product.create(productData);
   return product;
 }
@@ -256,4 +271,212 @@ async function getDeadStock(userId) {
   };
 }
 
-module.exports = { getProducts, getTopSellers, getDeadStock, createProduct, updateProduct, deleteProduct };
+/**
+ * Add stock as a batch onto a Product document (creating OPENING-STOCK for any legacy unbatched stock).
+ */
+function addStockBatch(product, { quantity, batchNumber, expiryDate, costPrice, invoiceNumber, supplierName }) {
+  const qty = Number(quantity);
+  if (!qty || qty <= 0) return;
+
+  if (!Array.isArray(product.batches)) product.batches = [];
+
+  // Preserve any legacy unbatched currentStock as OPENING-STOCK before adding new batch
+  const existingBatchSum = product.batches.reduce((sum, b) => sum + (b.quantity || 0), 0);
+  const unbatched = Math.max(0, (product.currentStock || 0) - existingBatchSum);
+  if (unbatched > 0) {
+    product.batches.push({
+      batchNumber: 'OPENING-STOCK',
+      quantity: unbatched,
+      expiryDate: null,
+      receivedAt: product.createdAt || new Date(),
+      costPrice: product.costPrice,
+    });
+  }
+
+  const parsedExpiry = expiryDate ? new Date(expiryDate) : null;
+  const expiryKey = parsedExpiry && !isNaN(parsedExpiry.getTime()) ? parsedExpiry.toISOString().split('T')[0] : null;
+  const cleanBatchNo = (batchNumber || '').trim() || `B-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}`;
+
+  // Merge into existing batch only if BOTH batchNumber and expiryDate match
+  const matchingBatch = product.batches.find((b) => {
+    const bExp = b.expiryDate ? new Date(b.expiryDate).toISOString().split('T')[0] : null;
+    return b.batchNumber === cleanBatchNo && bExp === expiryKey;
+  });
+
+  if (matchingBatch) {
+    matchingBatch.quantity += qty;
+    if (costPrice && Number(costPrice) > 0) matchingBatch.costPrice = Number(costPrice);
+  } else {
+    product.batches.push({
+      batchNumber: cleanBatchNo,
+      quantity: qty,
+      expiryDate: expiryKey ? new Date(expiryKey) : null,
+      receivedAt: new Date(),
+      costPrice: costPrice && Number(costPrice) > 0 ? Number(costPrice) : product.costPrice,
+      invoiceNumber: invoiceNumber || undefined,
+      supplierName: supplierName || undefined,
+    });
+  }
+
+  if (costPrice && Number(costPrice) > 0) {
+    product.costPrice = Number(costPrice);
+  }
+
+  product.currentStock = product.batches.reduce((sum, b) => sum + (b.quantity || 0), 0);
+}
+
+/**
+ * Compute batch-wise expiry alerts across all active products.
+ * Classifies each batch with expiryDate into: expired, critical (<=7d), warning (<=15d), upcoming (<=withinDays).
+ */
+async function getExpiryAlerts(userId, withinDays = 30) {
+  const products = await Product.find({
+    userId,
+    isActive: true,
+    'batches.0': { $exists: true },
+  }).populate('distributorId', 'name phone');
+
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+
+  const alerts = [];
+  let expiredCount = 0;
+  let criticalCount = 0;
+  let warningCount = 0;
+  let upcomingCount = 0;
+  let totalAtRiskValue = 0;
+
+  for (const p of products) {
+    for (const b of p.batches || []) {
+      if (!b.expiryDate || (b.quantity || 0) <= 0) continue;
+
+      const exp = new Date(b.expiryDate);
+      exp.setUTCHours(0, 0, 0, 0);
+      const daysLeft = Math.ceil((exp.getTime() - today.getTime()) / 86400000);
+
+      if (daysLeft > withinDays) continue;
+
+      let status = 'upcoming';
+      if (daysLeft < 0) {
+        status = 'expired';
+        expiredCount += 1;
+      } else if (daysLeft <= 7) {
+        status = 'critical';
+        criticalCount += 1;
+      } else if (daysLeft <= 15) {
+        status = 'warning';
+        warningCount += 1;
+      } else {
+        upcomingCount += 1;
+      }
+
+      const unitCost = b.costPrice || p.costPrice || 0;
+      const atRiskValue = Math.round(b.quantity * unitCost);
+      totalAtRiskValue += atRiskValue;
+
+      alerts.push({
+        productId: p._id,
+        productName: p.name,
+        category: p.category,
+        unit: p.unit || 'unit',
+        batchId: b._id,
+        batchNumber: b.batchNumber,
+        quantity: b.quantity,
+        expiryDate: b.expiryDate,
+        daysLeft,
+        status,
+        atRiskValue,
+        supplierName: b.supplierName || p.distributorId?.name || null,
+      });
+    }
+  }
+
+  alerts.sort((a, b) => a.daysLeft - b.daysLeft);
+
+  return {
+    summary: {
+      totalAlerts: alerts.length,
+      expiredCount,
+      criticalCount,
+      warningCount,
+      upcomingCount,
+      totalAtRiskValue,
+    },
+    alerts,
+  };
+}
+
+/**
+ * Discard / write-off a specific batch (e.g., expired or damaged stock) and sync currentStock.
+ */
+async function discardBatch(userId, productId, batchId) {
+  const product = await Product.findOne({ _id: productId, userId, isActive: true });
+  if (!product) {
+    const err = new Error('Product not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const beforeLen = product.batches.length;
+  product.batches = product.batches.filter((b) => b._id.toString() !== batchId.toString());
+  if (product.batches.length === beforeLen) {
+    const err = new Error('Batch not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  product.currentStock = product.batches.reduce((sum, b) => sum + (b.quantity || 0), 0);
+  await product.save();
+  return product;
+}
+
+/**
+ * Assign or update batchNumber & expiryDate for unbatched/original stock of a product.
+ */
+async function assignOpeningBatch(userId, productId, { batchNumber, expiryDate }) {
+  const product = await Product.findOne({ _id: productId, userId, isActive: true });
+  if (!product) {
+    const err = new Error('Product not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const batchSum = (product.batches || []).reduce((sum, b) => sum + (b.quantity || 0), 0);
+  const unbatched = Math.max(0, (product.currentStock || 0) - batchSum);
+
+  if (unbatched <= 0 && product.batches.length === 0) {
+    const err = new Error('No stock available to assign batch');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const cleanBatch = (batchNumber || '').trim() || 'ORIG-01';
+  const exp = expiryDate ? new Date(expiryDate) : null;
+
+  if (unbatched > 0) {
+    product.batches.push({
+      batchNumber: cleanBatch,
+      quantity: unbatched,
+      expiryDate: exp && !isNaN(exp.getTime()) ? exp : null,
+      receivedAt: product.createdAt || new Date(),
+      costPrice: product.costPrice,
+    });
+  }
+
+  product.currentStock = product.batches.reduce((sum, b) => sum + (b.quantity || 0), 0);
+  await product.save();
+  return product;
+}
+
+module.exports = {
+  getProducts,
+  getTopSellers,
+  getDeadStock,
+  getExpiryAlerts,
+  addStockBatch,
+  assignOpeningBatch,
+  discardBatch,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+};
