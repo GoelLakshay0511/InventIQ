@@ -1,11 +1,9 @@
 import os
 from PIL import Image, ImageDraw, ImageFont
 
-# Ensure target directories exist
-public_dir = r"c:\Desktop\Sem-5\FS Project\inventiq\client\public\demo-invoices"
-artifact_dir = r"C:\Users\krish\.gemini\antigravity\brain\b0e9d083-9ca8-47b8-9ba6-91b90777085b"
+# Ensure target directory exists
+public_dir = r"c:\Desktop\Sem-5\InventIQ\client\public\demo-invoices"
 os.makedirs(public_dir, exist_ok=True)
-os.makedirs(artifact_dir, exist_ok=True)
 
 # Font setup
 font_bold_path = r"C:\Windows\Fonts\arialbd.ttf" if os.path.exists(r"C:\Windows\Fonts\arialbd.ttf") else r"C:\Windows\Fonts\arial.ttf"
@@ -70,38 +68,38 @@ def create_invoice_sharma():
     draw.rectangle([(35, t_top), (W - 35, t_top + 38)], fill="#1E3A8A")
     cols = [
         ("Sr.", 45, "left"),
-        ("Item Description", 100, "left"),
-        ("HSN", 460, "left"),
-        ("Pack Details", 540, "left"),
-        ("Qty (Pcs)", 730, "right"),
-        ("Rate (₹)", 830, "right"),
+        ("Item Description", 85, "left"),
+        ("Batch & Expiry", 365, "left"),
+        ("Pack", 635, "left"),
+        ("Qty", 755, "right"),
+        ("Rate (₹)", 845, "right"),
         ("Total (₹)", 945, "right"),
     ]
     for title, x, align in cols:
         draw.text((x, t_top + 10), title, fill="#FFFFFF", font=font_small_bold, anchor="lt" if align=="left" else "rt")
 
-    # TABLE ITEMS
+    # TABLE ITEMS (with realistic Batch # and Expiry Dates for OCR + FEFO)
     items = [
-        ("1", "Fortune Sunflower Oil 1L", "1512", "2 Cartons (12 pcs/ctn)", "24", "115.00", "2,760.00"),
-        ("2", "Parle-G 100g Biscuits", "1905", "2 Cartons (24 pcs/ctn)", "48", "5.00", "240.00"),
-        ("3", "Maggi 2-Min Noodles 70g", "1902", "4 Boxes (12 pcs/box)", "48", "12.00", "576.00"),
-        ("4", "Lifebuoy Soap 100g", "3401", "1 Carton (24 pcs/ctn)", "24", "22.00", "528.00"),
-        ("5", "Colgate Strong Teeth 200g", "3306", "1 Carton (20 pcs/ctn)", "20", "50.00", "1,000.00"),
-        ("6", "Genda Phool Agarbatti", "3307", "2 Bundles (10 pkts/bdl)", "20", "15.00", "300.00"),
+        ("1", "Fortune Sunflower Oil 1L", "Batch: SB-OIL-26  Exp: 15-Jun-2027", "2 Ctn", "24", "115.00", "2,760.00"),
+        ("2", "Parle-G 100g Biscuits", "Batch: SB-PG-11   Exp: 20-Apr-2027", "2 Ctn", "48", "5.00", "240.00"),
+        ("3", "Maggi 2-Min Noodles 70g", "Batch: SB-MG-04   Exp: 10-Mar-2027", "4 Box", "48", "12.00", "576.00"),
+        ("4", "Lifebuoy Soap 100g", "Batch: SB-LB-09   Exp: 30-Nov-2027", "1 Ctn", "24", "22.00", "528.00"),
+        ("5", "Colgate Strong Teeth 200g", "Batch: SB-CG-18   Exp: 15-Sep-2027", "1 Ctn", "20", "50.00", "1,000.00"),
+        ("6", "Genda Phool Agarbatti", "Batch: SB-GP-02   Exp: 31-Dec-2027", "2 Bdl", "20", "15.00", "300.00"),
     ]
 
     row_y = t_top + 38
-    for idx, (sr, name, hsn, pack, qty, rate, amt) in enumerate(items):
+    for idx, (sr, name, batch_exp, pack, qty, rate, amt) in enumerate(items):
         bg = "#FFFFFF" if idx % 2 == 0 else "#F9FAFB"
-        draw.rectangle([(35, row_y), (W - 35, row_y + 42)], fill=bg, outline="#E5E7EB", width=1)
-        draw.text((cols[0][1], row_y + 12), sr, fill="#6B7280", font=font_small)
-        draw.text((cols[1][1], row_y + 11), name, fill="#111827", font=font_bold)
-        draw.text((cols[2][1], row_y + 12), hsn, fill="#6B7280", font=font_small)
-        draw.text((cols[3][1], row_y + 12), pack, fill="#4B5563", font=font_small)
-        draw.text((cols[4][1], row_y + 11), qty, fill="#111827", font=font_bold, anchor="rt")
-        draw.text((cols[5][1], row_y + 12), rate, fill="#374151", font=font_regular, anchor="rt")
-        draw.text((cols[6][1], row_y + 11), amt, fill="#111827", font=font_bold, anchor="rt")
-        row_y += 42
+        draw.rectangle([(35, row_y), (W - 35, row_y + 48)], fill=bg, outline="#E5E7EB", width=1)
+        draw.text((cols[0][1], row_y + 15), sr, fill="#6B7280", font=font_small)
+        draw.text((cols[1][1], row_y + 14), name, fill="#111827", font=font_bold)
+        draw.text((cols[2][1], row_y + 14), batch_exp, fill="#1E3A8A", font=font_regular)
+        draw.text((cols[3][1], row_y + 15), pack, fill="#4B5563", font=font_small)
+        draw.text((cols[4][1], row_y + 14), qty, fill="#111827", font=font_bold, anchor="rt")
+        draw.text((cols[5][1], row_y + 15), rate, fill="#374151", font=font_regular, anchor="rt")
+        draw.text((cols[6][1], row_y + 14), amt, fill="#111827", font=font_bold, anchor="rt")
+        row_y += 48
 
     # Fill remaining table space
     draw.rectangle([(35, row_y), (W - 35, row_y + 60)], fill="#FFFFFF", outline="#E5E7EB", width=1)
@@ -159,9 +157,7 @@ def create_invoice_sharma():
     draw.text((W // 2, H - 35), "Computer-generated wholesale invoice for Kirana Reorder & Inventory Management", fill="#9CA3AF", font=font_small, anchor="mm")
 
     out_public = os.path.join(public_dir, "invoice_sharma_traders.png")
-    out_artifact = os.path.join(artifact_dir, "invoice_sharma_traders.png")
     img.save(out_public, "PNG")
-    img.save(out_artifact, "PNG")
     print(f"Saved: {out_public}")
 
 
@@ -210,37 +206,37 @@ def create_invoice_dairy():
     draw.rectangle([(35, t_top), (W - 35, t_top + 38)], fill="#065F46")
     cols = [
         ("Sr.", 45, "left"),
-        ("Product Description", 100, "left"),
-        ("Category", 440, "left"),
-        ("Packaging / Batch", 550, "left"),
-        ("Quantity", 730, "right"),
-        ("Wholesale (₹)", 830, "right"),
+        ("Product Description", 85, "left"),
+        ("Batch & Expiry", 365, "left"),
+        ("Pack", 635, "left"),
+        ("Qty", 755, "right"),
+        ("Rate (₹)", 845, "right"),
         ("Total (₹)", 945, "right"),
     ]
     for title, x, align in cols:
         draw.text((x, t_top + 10), title, fill="#FFFFFF", font=font_small_bold, anchor="lt" if align=="left" else "rt")
 
-    # TABLE ITEMS
+    # TABLE ITEMS (with realistic short/medium dairy expiry dates for FEFO alerts)
     items = [
-        ("1", "Amul Full Cream Milk 1L", "Dairy", "3 Crates (10 pouches/ctn)", "30 Pcs", "60.00", "1,800.00"),
-        ("2", "Amul Butter 100g", "Dairy", "1 Master Box (20 pcs)", "20 Pcs", "50.00", "1,000.00"),
-        ("3", "Mother Dairy Curd 500g", "Dairy", "1 Crate (12 tubs)", "12 Tubs", "38.00", "456.00"),
-        ("4", "Frooti Mango Drink 200ml", "Beverages", "2 Trays (24 tetra/tray)", "48 Tetra", "10.00", "480.00"),
-        ("5", "Bisleri Mineral Water 1L", "Beverages", "1 Shrink Pack (24 bottles)", "24 Btls", "18.00", "432.00"),
+        ("1", "Amul Full Cream Milk 1L", "Batch: MD-MLK-01  Exp: 12-Dec-2026", "3 Crates", "30 Pcs", "60.00", "1,800.00"),
+        ("2", "Amul Butter 100g", "Batch: MD-BTR-07  Exp: 22-Jan-2027", "1 Box", "20 Pcs", "50.00", "1,000.00"),
+        ("3", "Mother Dairy Curd 500g", "Batch: MD-CRD-03  Exp: 14-Dec-2026", "1 Crate", "12 Tubs", "38.00", "456.00"),
+        ("4", "Frooti Mango Drink 200ml", "Batch: MD-FRT-19  Exp: 08-Mar-2027", "2 Trays", "48 Tetra", "10.00", "480.00"),
+        ("5", "Bisleri Mineral Water 1L", "Batch: MD-BSL-22  Exp: 06-Jun-2027", "1 Pack", "24 Btls", "18.00", "432.00"),
     ]
 
     row_y = t_top + 38
-    for idx, (sr, name, cat, pack, qty, rate, amt) in enumerate(items):
+    for idx, (sr, name, batch_exp, pack, qty, rate, amt) in enumerate(items):
         bg = "#FFFFFF" if idx % 2 == 0 else "#F0FDF4"
-        draw.rectangle([(35, row_y), (W - 35, row_y + 44)], fill=bg, outline="#E5E7EB", width=1)
-        draw.text((cols[0][1], row_y + 13), sr, fill="#6B7280", font=font_small)
-        draw.text((cols[1][1], row_y + 12), name, fill="#111827", font=font_bold)
-        draw.text((cols[2][1], row_y + 13), cat, fill="#047857", font=font_small_bold)
-        draw.text((cols[3][1], row_y + 13), pack, fill="#4B5563", font=font_small)
-        draw.text((cols[4][1], row_y + 12), qty, fill="#111827", font=font_bold, anchor="rt")
-        draw.text((cols[5][1], row_y + 13), rate, fill="#374151", font=font_regular, anchor="rt")
-        draw.text((cols[6][1], row_y + 12), amt, fill="#111827", font=font_bold, anchor="rt")
-        row_y += 44
+        draw.rectangle([(35, row_y), (W - 35, row_y + 48)], fill=bg, outline="#E5E7EB", width=1)
+        draw.text((cols[0][1], row_y + 15), sr, fill="#6B7280", font=font_small)
+        draw.text((cols[1][1], row_y + 14), name, fill="#111827", font=font_bold)
+        draw.text((cols[2][1], row_y + 14), batch_exp, fill="#065F46", font=font_regular)
+        draw.text((cols[3][1], row_y + 15), pack, fill="#4B5563", font=font_small)
+        draw.text((cols[4][1], row_y + 14), qty, fill="#111827", font=font_bold, anchor="rt")
+        draw.text((cols[5][1], row_y + 15), rate, fill="#374151", font=font_regular, anchor="rt")
+        draw.text((cols[6][1], row_y + 14), amt, fill="#111827", font=font_bold, anchor="rt")
+        row_y += 48
 
     # Fill remaining table space
     draw.rectangle([(35, row_y), (W - 35, row_y + 60)], fill="#FFFFFF", outline="#E5E7EB", width=1)
@@ -296,9 +292,7 @@ def create_invoice_dairy():
     draw.text((W // 2, H - 35), "Official Wholesale Delivery Challan for Automated OCR Ingestion", fill="#9CA3AF", font=font_small, anchor="mm")
 
     out_public = os.path.join(public_dir, "invoice_mumbai_dairy.png")
-    out_artifact = os.path.join(artifact_dir, "invoice_mumbai_dairy.png")
     img.save(out_public, "PNG")
-    img.save(out_artifact, "PNG")
     print(f"Saved: {out_public}")
 
 if __name__ == "__main__":

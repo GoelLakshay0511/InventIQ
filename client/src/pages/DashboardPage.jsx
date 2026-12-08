@@ -19,6 +19,7 @@ import {
   MessageCircle,
   Truck,
   ArrowRight,
+  Clock,
 } from 'lucide-react';
 
 /* ── Urgency colour maps (module-level constants — stable references) ────── */
@@ -188,6 +189,18 @@ export default function DashboardPage() {
       return payload || { totalTrappedCapital: 0, count: 0, items: [] };
     },
   });
+
+  const { data: expiryData } = useQuery({
+    queryKey: ['expiry-alerts'],
+    queryFn: async () => {
+      const res = await apiClient.get('/products/expiry-alerts?days=30');
+      const payload = res.data?.data || res.data;
+      return payload || { summary: { totalAlerts: 0 }, alerts: [] };
+    },
+  });
+
+  const expiryAlerts = Array.isArray(expiryData?.alerts) ? expiryData.alerts : [];
+  const expirySummary = expiryData?.summary || { totalAlerts: 0, expiredCount: 0, criticalCount: 0, warningCount: 0, totalAtRiskValue: 0 };
 
   /* ── Defensive fallbacks ────────────────────────────────────────────────── */
   const safeSuggestions = Array.isArray(suggestions) ? suggestions : [];
@@ -396,6 +409,80 @@ export default function DashboardPage() {
           </button>
         </div>
       )}
+
+      {/* ── Batch-Wise Expiry Alerts (FEFO) ───────────────────────────────────── */}
+      <div className="card border border-rose-200/80 bg-gradient-to-br from-rose-50/60 to-white space-y-3 fade-up fade-up-d4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-rose-100 text-rose-700 shrink-0">
+              <Clock size={18} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-bold text-gray-900 text-sm sm:text-base leading-tight">
+                  Batch Expiry Alerts (FEFO)
+                </h3>
+                {expirySummary.expiredCount > 0 && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white">
+                    {expirySummary.expiredCount} Expired
+                  </span>
+                )}
+                {expirySummary.criticalCount > 0 && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">
+                    {expirySummary.criticalCount} Expiring ≤7d
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-gray-500 mt-0.5">
+                {expiryAlerts.length > 0
+                  ? `₹${(expirySummary.totalAtRiskValue || 0).toLocaleString('en-IN')} stock at risk across ${expiryAlerts.length} batch(es). Earliest-expiring batches sell first automatically.`
+                  : 'No batches expiring in the next 30 days. Restock via Invoice OCR or Quick Restock with an expiry date to track FEFO batches.'}
+              </p>
+            </div>
+          </div>
+          <Link
+            to={expiryAlerts.length > 0 ? '/products?filter=expiring' : '/products'}
+            className="text-xs font-bold text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 px-3 py-1.5 rounded-xl transition-colors shrink-0"
+          >
+            {expiryAlerts.length > 0 ? 'Manage Batches →' : 'Go to Products →'}
+          </Link>
+        </div>
+
+        {expiryAlerts.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {expiryAlerts.slice(0, 6).map((a) => {
+              const badgeStyle =
+                a.status === 'expired'
+                  ? 'bg-red-100 text-red-700 border-red-200'
+                  : a.status === 'critical'
+                  ? 'bg-orange-100 text-orange-800 border-orange-200'
+                  : 'bg-amber-100 text-amber-800 border-amber-200';
+              const label =
+                a.daysLeft < 0
+                  ? `Expired ${Math.abs(a.daysLeft)}d ago`
+                  : a.daysLeft === 0
+                  ? 'Expires today'
+                  : `Exp in ${a.daysLeft}d`;
+              return (
+                <div
+                  key={`${a.productId}-${a.batchId}`}
+                  className="bg-white rounded-xl border border-gray-200/80 p-3 flex items-center justify-between gap-2 shadow-2xs"
+                >
+                  <div className="min-w-0">
+                    <p className="font-bold text-gray-800 text-xs truncate">{a.productName}</p>
+                    <p className="text-[11px] text-gray-500 mt-0.5 truncate">
+                      Batch <span className="font-semibold text-gray-700">{a.batchNumber}</span> · {a.quantity} {a.unit}
+                    </p>
+                  </div>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${badgeStyle}`}>
+                    {label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* ── Chart + Alert cards ──────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 fade-up fade-up-d5">

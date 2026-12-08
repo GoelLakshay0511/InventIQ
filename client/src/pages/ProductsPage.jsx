@@ -15,6 +15,8 @@ import {
   AlertTriangle,
   LayoutList,
   LayoutGrid,
+  Clock,
+  Layers,
 } from 'lucide-react';
 import apiClient from '../api/client';
 import LoadingSpinner from '../components/shared/LoadingSpinner';
@@ -42,12 +44,59 @@ const emptyForm = {
   unit: 'piece',
   packSize: 1,
   currentStock: 0,
+  batchNumber: '',
+  expiryDate: '',
   reorderPoint: 5,
   costPrice: '',
   sellingPrice: '',
   isTopSeller: false,
   distributorId: '',
 };
+
+/** Compute earliest batch expiry status & batch count for a product */
+function getProductExpiryMeta(product) {
+  const batches = Array.isArray(product?.batches)
+    ? product.batches.filter((b) => (b.quantity || 0) > 0)
+    : [];
+  if (batches.length === 0) return { batchCount: 0, soonestDaysLeft: null, status: null };
+
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+
+  let soonestDaysLeft = null;
+  for (const b of batches) {
+    if (!b.expiryDate) continue;
+    const exp = new Date(b.expiryDate);
+    exp.setUTCHours(0, 0, 0, 0);
+    const days = Math.ceil((exp.getTime() - today.getTime()) / 86400000);
+    if (soonestDaysLeft === null || days < soonestDaysLeft) {
+      soonestDaysLeft = days;
+    }
+  }
+
+  let status = null;
+  if (soonestDaysLeft !== null) {
+    if (soonestDaysLeft < 0) status = 'expired';
+    else if (soonestDaysLeft <= 7) status = 'critical';
+    else if (soonestDaysLeft <= 30) status = 'warning';
+  }
+
+  return { batchCount: batches.length, soonestDaysLeft, status };
+}
+
+/** Sort batches in FEFO order (earliest expiry first, undated last) */
+function sortBatchesFEFO(batches = []) {
+  return [...batches]
+    .filter((b) => (b.quantity || 0) > 0)
+    .sort((a, b) => {
+      if (a.expiryDate && b.expiryDate) {
+        const diff = new Date(a.expiryDate) - new Date(b.expiryDate);
+        if (diff !== 0) return diff;
+      } else if (a.expiryDate && !b.expiryDate) return -1;
+      else if (!a.expiryDate && b.expiryDate) return 1;
+      return new Date(a.receivedAt || 0) - new Date(b.receivedAt || 0);
+    });
+}
 
 /** Simple modal backdrop wrapper */
 function Modal({ onClose, title, children }) {
@@ -72,15 +121,21 @@ export default function ProductsPage() {
   const [showModal, setShowModal] = useState(false);
   const [showOcrModal, setShowOcrModal] = useState(false);
   const [restockProduct, setRestockProduct] = useState(null);
+  const [batchesProduct, setBatchesProduct] = useState(null);
+  const [openingBatchNo, setOpeningBatchNo] = useState('ORIG-01');
+  const [openingExpiry, setOpeningExpiry] = useState('');
   const [editModalProduct, setEditModalProduct] = useState(null);
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [editForm, setEditForm] = useState(emptyForm);
 
-  // Automatically open modal if redirected from Dashboard quick-action (?action=add)
+  // Automatically open modal if redirected from Dashboard quick-action (?action=add or ?filter=expiring)
   useEffect(() => {
     if (searchParams.get('action') === 'add' || searchParams.get('new') === '1') {
       setShowModal(true);
+      setSearchParams({}, { replace: true });
+    } else if (searchParams.get('filter') === 'expiring') {
+      setExpiringOnly(true);
       setSearchParams({}, { replace: true });
     }
   }, [searchParams, setSearchParams]);
@@ -90,6 +145,7 @@ export default function ProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [topSellersOnly, setTopSellersOnly] = useState(false);
   const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [expiringOnly, setExpiringOnly] = useState(false);
   const [viewMode, setViewMode] = useState('compact'); // 'compact' or 'cards'
 
   /* ── Fetch products & distributors ─────────────────────────────────────── */
@@ -155,6 +211,7 @@ export default function ProductsPage() {
       qc.invalidateQueries({ queryKey: ['top-sellers'] });
       qc.invalidateQueries({ queryKey: ['reorder-suggestions'] });
       qc.invalidateQueries({ queryKey: ['dead-stock'] });
+      qc.invalidateQueries({ queryKey: ['expiry-alerts'] });
       setDeleteConfirmProduct(null);
     },
     onError: (err) => toast.error(err.response?.data?.message || 'Failed to delete product.'),
@@ -249,6 +306,12 @@ export default function ProductsPage() {
     if (form.sellingPrice !== '' && !isNaN(Number(form.sellingPrice))) {
       payload.sellingPrice = Math.max(0, Number(form.sellingPrice));
     }
+    if (form.batchNumber?.trim()) {
+      payload.batchNumber = form.batchNumber.trim();
+    }
+    if (form.expiryDate) {
+      payload.expiryDate = form.expiryDate;
+    }
 
     addProduct.mutate(payload);
   };
@@ -306,6 +369,38 @@ export default function ProductsPage() {
   // Calculate counts for 1-tap quick filters
   const lowStockCount = safeProducts.filter((p) => p.currentStock <= p.reorderPoint).length;
   const topSellersCount = safeProducts.filter((p) => p.isTopSeller).length;
+  const expiringCount = safeProducts.filter((p) => {
+    const meta = getProductExpiryMeta(p);
+    return meta.soonestDaysLeft !== null && meta.soonestDaysLeft <= 30;
+  }).length;
+
+  // Discard expired/damaged batch mutation
+  const discardBatchMutation = useMutation({
+    mutationFn: ({ productId, batchId }) => apiClient.delete(`/products/${productId}/batches/${batchId}`),
+    onSuccess: (res) => {
+      toast.success('Batch discarded and stock updated');
+      const updated = res.data?.data?.product;
+      if (updated) setBatchesProduct(updated);
+      qc.invalidateQueries({ queryKey: ['products'] });
+      qc.invalidateQueries({ queryKey: ['expiry-alerts'] });
+    },
+    onError: (err) => toast.error(err.response?.data?.message || 'Failed to discard batch'),
+  });
+
+  // Assign batch & expiry to original unbatched stock
+  const assignOpeningBatchMutation = useMutation({
+    mutationFn: ({ productId, batchNumber, expiryDate }) =>
+      apiClient.post(`/products/${productId}/batches/opening`, { batchNumber, expiryDate }),
+    onSuccess: (res) => {
+      toast.success('Batch & expiry assigned to original stock!');
+      const updated = res.data?.data?.product;
+      if (updated) setBatchesProduct(updated);
+      setOpeningExpiry('');
+      qc.invalidateQueries({ queryKey: ['products'] });
+      qc.invalidateQueries({ queryKey: ['expiry-alerts'] });
+    },
+    onError: (err) => toast.error(err.response?.data?.message || 'Failed to assign batch'),
+  });
 
   // Filtered products list
   const filteredProducts = safeProducts.filter((p) => {
@@ -321,8 +416,12 @@ export default function ProductsPage() {
 
     const matchesTopSeller = !topSellersOnly || p.isTopSeller;
     const matchesLowStock = !lowStockOnly || p.currentStock <= p.reorderPoint;
+    const matchesExpiring = !expiringOnly || (() => {
+      const meta = getProductExpiryMeta(p);
+      return meta.soonestDaysLeft !== null && meta.soonestDaysLeft <= 30;
+    })();
 
-    return matchesSearch && matchesCategory && matchesTopSeller && matchesLowStock;
+    return matchesSearch && matchesCategory && matchesTopSeller && matchesLowStock && matchesExpiring;
   });
 
   // Extract available distinct categories from current catalog
@@ -361,6 +460,64 @@ export default function ProductsPage() {
             <span>Add Product</span>
           </button>
         </div>
+      </div>
+
+      {/* ── Desktop KPI Summary Strip (Web View) ────────────────────────────── */}
+      <div className="hidden md:grid grid-cols-4 gap-3.5">
+        <div className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs flex items-center justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Total SKUs</p>
+            <p className="text-2xl font-black text-gray-900 mt-0.5 nums">{safeProducts.length}</p>
+          </div>
+          <span className="text-xs font-semibold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-lg">Catalog</span>
+        </div>
+        <div className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs flex items-center justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Total Units</p>
+            <p className="text-2xl font-black text-gray-900 mt-0.5 nums">
+              {safeProducts.reduce((s, p) => s + (p.currentStock || 0), 0).toLocaleString('en-IN')}
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">In Stock</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setLowStockOnly((v) => !v);
+            setExpiringOnly(false);
+            setTopSellersOnly(false);
+          }}
+          className={`text-left rounded-2xl border p-4 shadow-2xs flex items-center justify-between transition-all ${
+            lowStockOnly ? 'bg-amber-50 border-amber-300 ring-2 ring-amber-200' : 'bg-white border-gray-200/80 hover:border-amber-200'
+          }`}
+        >
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Low Stock</p>
+            <p className={`text-2xl font-black mt-0.5 nums ${lowStockCount > 0 ? 'text-amber-600' : 'text-gray-900'}`}>
+              {lowStockCount}
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg">Reorder</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setExpiringOnly((v) => !v);
+            setLowStockOnly(false);
+            setTopSellersOnly(false);
+          }}
+          className={`text-left rounded-2xl border p-4 shadow-2xs flex items-center justify-between transition-all ${
+            expiringOnly ? 'bg-rose-50 border-rose-300 ring-2 ring-rose-200' : 'bg-white border-gray-200/80 hover:border-rose-200'
+          }`}
+        >
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Expiring ≤30d</p>
+            <p className={`text-2xl font-black mt-0.5 nums ${expiringCount > 0 ? 'text-rose-600' : 'text-gray-900'}`}>
+              {expiringCount}
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg">FEFO</span>
+        </button>
       </div>
 
       {/* ── Search Bar & 1-Tap Shopkeeper Quick Action Filters ───────────────── */}
@@ -430,15 +587,37 @@ export default function ProductsPage() {
             onClick={() => {
               setLowStockOnly(false);
               setTopSellersOnly(false);
+              setExpiringOnly(false);
               setSelectedCategory('ALL');
             }}
             className={`text-xs px-2.5 py-1 rounded-xl font-bold shrink-0 border transition-all ${
-              !lowStockOnly && !topSellersOnly && selectedCategory === 'ALL'
+              !lowStockOnly && !topSellersOnly && !expiringOnly && selectedCategory === 'ALL'
                 ? 'bg-gray-900 text-white border-gray-900'
                 : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
             }`}
           >
             All ({safeProducts.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setExpiringOnly(!expiringOnly);
+              if (!expiringOnly) {
+                setLowStockOnly(false);
+                setTopSellersOnly(false);
+              }
+            }}
+            className={`text-xs px-2.5 py-1 rounded-xl font-bold shrink-0 border flex items-center gap-1 transition-all ${
+              expiringOnly
+                ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                : expiringCount > 0
+                ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                : 'bg-white text-gray-500 border-gray-200'
+            }`}
+          >
+            <Clock size={12} className={expiringOnly ? 'text-white' : 'text-rose-500'} />
+            <span>Expiring ({expiringCount})</span>
           </button>
 
           <button
@@ -591,8 +770,38 @@ export default function ProductsPage() {
                         </button>
                       </div>
 
-                      {/* Right: Quick Restock & Edit Action Buttons */}
+                      {/* Right: Quick Restock, Batches & Edit Action Buttons */}
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {(() => {
+                          const expMeta = getProductExpiryMeta(p);
+                          const badgeClass =
+                            expMeta.status === 'expired'
+                              ? 'bg-red-100 text-red-700 border-red-200'
+                              : expMeta.status === 'critical'
+                              ? 'bg-orange-100 text-orange-800 border-orange-200'
+                              : expMeta.status === 'warning'
+                              ? 'bg-amber-100 text-amber-800 border-amber-200'
+                              : 'bg-gray-100 text-gray-700 border-gray-200';
+                          const text =
+                            expMeta.soonestDaysLeft !== null && expMeta.soonestDaysLeft <= 30
+                              ? expMeta.soonestDaysLeft < 0
+                                ? 'Expired'
+                                : `Exp ${expMeta.soonestDaysLeft}d`
+                              : expMeta.batchCount > 0
+                              ? `${expMeta.batchCount}B`
+                              : 'Batches';
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setBatchesProduct(p)}
+                              className={`px-2 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1 ${badgeClass}`}
+                              title="View Batches & FEFO Order"
+                            >
+                              <Layers size={12} />
+                              <span>{text}</span>
+                            </button>
+                          );
+                        })()}
                         <button
                           type="button"
                           onClick={() => setRestockProduct(p)}
@@ -730,74 +939,133 @@ export default function ProductsPage() {
             </div>
           )}
 
-          {/* ── Desktop Table (visible on desktop md+ only) ─────────────────── */}
-          <div className="hidden md:block overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-xs">
+          {/* ── Desktop Table (Simple, Shopkeeper-Friendly Web View) ─────────── */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-gray-200/80 bg-white shadow-xs">
             <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 border-b border-gray-100">
+              <thead className="bg-gray-50/90 border-b border-gray-200/80">
                 <tr>
-                  {['Name', 'Category', 'Stock', 'Reorder At', 'Distributor', 'Top Seller', 'Restock', 'Actions'].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  {['Product', 'Stock', 'Expiry', 'Price', 'Actions'].map((h) => (
+                    <th
+                      key={h}
+                      className="px-4 py-3 text-left text-[11px] font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap"
+                    >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
-                {filteredProducts.map((p) => (
-                  <tr key={p._id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3 font-medium text-gray-800">
-                      {p.name}
-                      {p.brand && <span className="ml-1 text-xs text-gray-400">({p.brand})</span>}
-                    </td>
-                    <td className="px-4 py-3 text-gray-500">{p.category}</td>
-                    <td className="px-4 py-3">
-                      <span className={`font-semibold ${p.currentStock <= p.reorderPoint ? 'text-red-500' : 'text-gray-700'}`}>
-                        {p.currentStock} {p.unit || ''}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-gray-500">{p.reorderPoint}</td>
-                    <td className="px-4 py-3 text-gray-500 text-xs">
-                      {p.distributorId?.name || '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      {p.isTopSeller && (
-                        <span className="inline-flex items-center gap-1 text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full font-medium">
-                          <Star size={11} fill="currentColor" /> Top
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <button
-                        onClick={() => setRestockProduct(p)}
-                        className="text-xs bg-primary-50 text-primary-700 hover:bg-primary-100 border border-primary-200 px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1 transition-colors shadow-2xs"
-                        title="Quick restock delivered units"
-                      >
-                        <PackagePlus size={13} />
-                        + Restock
-                      </button>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
+              <tbody className="divide-y divide-gray-100">
+                {filteredProducts.map((p) => {
+                  const isLow = p.currentStock <= p.reorderPoint;
+                  const expMeta = getProductExpiryMeta(p);
+                  const sortedBatches = sortBatchesFEFO(p.batches);
+                  const soonestBatch = sortedBatches[0];
+
+                  const isUrgentExp = expMeta.soonestDaysLeft !== null && expMeta.soonestDaysLeft <= 30;
+                  const expBadgeClass =
+                    expMeta.status === 'expired'
+                      ? 'bg-red-50 text-red-700 border-red-200'
+                      : expMeta.status === 'critical'
+                      ? 'bg-orange-50 text-orange-800 border-orange-200'
+                      : expMeta.status === 'warning'
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : 'bg-gray-50 text-gray-600 border-gray-200';
+
+                  const expText = isUrgentExp
+                    ? expMeta.soonestDaysLeft < 0
+                      ? `Expired ${Math.abs(expMeta.soonestDaysLeft)}d ago`
+                      : expMeta.soonestDaysLeft === 0
+                      ? 'Expires today'
+                      : `Exp in ${expMeta.soonestDaysLeft}d`
+                    : soonestBatch?.expiryDate
+                    ? new Date(soonestBatch.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })
+                    : 'Set Expiry';
+
+                  return (
+                    <tr key={p._id} className="hover:bg-slate-50/70 transition-colors">
+                      {/* Product + Category */}
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-gray-900">{p.name}</span>
+                          {p.isTopSeller && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full font-bold">
+                              <Star size={9} fill="currentColor" /> Top
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs text-gray-400">{p.category || 'Other'}</span>
+                      </td>
+
+                      {/* Stock */}
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`font-bold nums ${isLow ? 'text-red-600' : 'text-gray-900'}`}>
+                            {p.currentStock} {p.unit || ''}
+                          </span>
+                          {isLow && (
+                            <span className="text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 px-1.5 py-0.5 rounded">
+                              Low
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Expiry / Batches (1 clean clickable pill) */}
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <button
-                          onClick={() => openEditModal(p)}
-                          className="p-1.5 text-gray-500 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors border border-gray-200"
-                          title="Edit product details"
-                          aria-label="Edit product"
+                          type="button"
+                          onClick={() => {
+                            setOpeningBatchNo('ORIG-01');
+                            setOpeningExpiry('');
+                            setBatchesProduct(p);
+                          }}
+                          className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${expBadgeClass} hover:opacity-80 transition`}
+                          title="View batches & expiry order"
                         >
-                          <Pencil size={14} />
+                          <Clock size={12} />
+                          <span>{expText}</span>
+                          {expMeta.batchCount > 1 && (
+                            <span className="text-[10px] opacity-75">({expMeta.batchCount})</span>
+                          )}
                         </button>
-                        <button
-                          onClick={() => setDeleteConfirmProduct(p)}
-                          className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-gray-200"
-                          title="Delete product"
-                          aria-label="Delete product"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+
+                      {/* Price */}
+                      <td className="px-4 py-3 font-semibold text-gray-800 nums whitespace-nowrap">
+                        {p.sellingPrice ? `₹${p.sellingPrice}` : '—'}
+                      </td>
+
+                      {/* Actions */}
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => setRestockProduct(p)}
+                            className="text-xs bg-primary-50 text-primary-700 hover:bg-primary-100 border border-primary-200 px-2.5 py-1.5 rounded-lg font-semibold flex items-center gap-1 transition-colors"
+                          >
+                            <PackagePlus size={13} />
+                            Restock
+                          </button>
+                          <button
+                            onClick={() => openEditModal(p)}
+                            className="p-1.5 text-gray-500 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors border border-gray-200"
+                            title="Edit product"
+                            aria-label="Edit product"
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            onClick={() => setDeleteConfirmProduct(p)}
+                            className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-gray-200"
+                            title="Delete product"
+                            aria-label="Delete product"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -881,6 +1149,29 @@ export default function ProductsPage() {
                   type="number"
                   min="1"
                   value={form.packSize}
+                  onChange={handleChange}
+                  className="input-field"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label-sm">Initial Batch # (Optional)</label>
+                <input
+                  name="batchNumber"
+                  value={form.batchNumber}
+                  onChange={handleChange}
+                  className="input-field"
+                  placeholder="e.g. ORIG-01"
+                />
+              </div>
+              <div>
+                <label className="label-sm">Initial Expiry Date</label>
+                <input
+                  name="expiryDate"
+                  type="date"
+                  value={form.expiryDate}
                   onChange={handleChange}
                   className="input-field"
                 />
@@ -1169,6 +1460,128 @@ export default function ProductsPage() {
         product={restockProduct}
         onClose={() => setRestockProduct(null)}
       />
+
+      {/* ── Batches & FEFO Order Modal ──────────────────────────────────────── */}
+      {batchesProduct && (
+        <Modal
+          title={`Batches (FEFO Order) — ${batchesProduct.name}`}
+          onClose={() => setBatchesProduct(null)}
+        >
+          <div className="space-y-3">
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900">
+              <strong>How FEFO works:</strong> When you log a sale, stock is automatically deducted from the{' '}
+              <strong>earliest-expiring batch first</strong> so old/expiring stock sells before fresh stock.
+            </div>
+
+            {(() => {
+              const sorted = sortBatchesFEFO(batchesProduct.batches);
+              const batchSum = (batchesProduct.batches || []).reduce((s, b) => s + (b.quantity || 0), 0);
+              const unbatchedQty = Math.max(0, (batchesProduct.currentStock || 0) - batchSum);
+
+              return (
+                <>
+                  {unbatchedQty > 0 && (
+                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-amber-900">
+                          Original Unbatched Stock: {unbatchedQty} {batchesProduct.unit || 'units'}
+                        </span>
+                        <span className="text-[11px] text-amber-700">No expiry set yet</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={openingBatchNo}
+                          onChange={(e) => setOpeningBatchNo(e.target.value)}
+                          placeholder="Batch #"
+                          className="text-xs px-2.5 py-1.5 border border-amber-200 rounded-lg bg-white w-28"
+                        />
+                        <input
+                          type="date"
+                          value={openingExpiry}
+                          onChange={(e) => setOpeningExpiry(e.target.value)}
+                          className="text-xs px-2.5 py-1.5 border border-amber-200 rounded-lg bg-white flex-1"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            assignOpeningBatchMutation.mutate({
+                              productId: batchesProduct._id,
+                              batchNumber: openingBatchNo,
+                              expiryDate: openingExpiry || null,
+                            })
+                          }
+                          disabled={assignOpeningBatchMutation.isPending}
+                          className="btn-primary text-xs py-1.5 px-3 font-semibold"
+                        >
+                          {assignOpeningBatchMutation.isPending ? 'Saving…' : 'Save Batch & Exp'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {sorted.length === 0 && unbatchedQty === 0 ? (
+                    <p className="text-sm text-gray-500 text-center py-6">
+                      No active stock in batches. Restock with an expiry date to start batch tracking.
+                    </p>
+                  ) : sorted.length > 0 ? (
+                    <div className="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden">
+                      {sorted.map((b, idx) => {
+                        const expDate = b.expiryDate ? new Date(b.expiryDate) : null;
+                        const daysLeft = expDate
+                          ? Math.ceil((expDate.setUTCHours(0, 0, 0, 0) - new Date().setUTCHours(0, 0, 0, 0)) / 86400000)
+                          : null;
+                        const isExpired = daysLeft !== null && daysLeft < 0;
+                        return (
+                          <div key={b._id || idx} className="p-3 flex items-center justify-between gap-2 text-xs bg-white">
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-bold text-gray-900">{b.batchNumber || 'BATCH'}</span>
+                                {idx === 0 && (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                    Sells First
+                                  </span>
+                                )}
+                                {isExpired && (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+                                    Expired
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-gray-500 text-[11px]">
+                                Qty: <strong className="text-gray-800">{b.quantity} {batchesProduct.unit || 'units'}</strong>
+                                {' · '}
+                                Expiry:{' '}
+                                <strong className={isExpired ? 'text-red-600' : 'text-gray-800'}>
+                                  {b.expiryDate ? new Date(b.expiryDate).toLocaleDateString('en-IN') : 'No expiry'}
+                                </strong>
+                                {daysLeft !== null && (
+                                  <span className="ml-1 text-gray-400">
+                                    ({daysLeft < 0 ? `${Math.abs(daysLeft)}d ago` : `${daysLeft}d left`})
+                                  </span>
+                                )}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => discardBatchMutation.mutate({ productId: batchesProduct._id, batchId: b._id })}
+                              disabled={discardBatchMutation.isPending}
+                              className="text-[11px] font-semibold text-red-600 hover:bg-red-50 border border-red-200 px-2.5 py-1 rounded-lg shrink-0"
+                              title="Write off / discard this batch"
+                            >
+                              Discard
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </>
+              );
+            })()}
+          </div>
+        </Modal>
+      )}
 
       <style>{`
         .label-sm { display:block; font-size:.75rem; font-weight:500; color:#374151; margin-bottom:.25rem; }

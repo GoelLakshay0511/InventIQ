@@ -485,6 +485,7 @@ export default function QuickTapPage() {
       qc.invalidateQueries({ queryKey: ['products-all'] });
       qc.invalidateQueries({ queryKey: ['top-sellers'] });
       qc.invalidateQueries({ queryKey: ['reorder-suggestions'] });
+      qc.invalidateQueries({ queryKey: ['expiry-alerts'] });
     },
     onError: (err) => {
       toast.error(err.response?.data?.message || 'Failed to save sales.');
@@ -1058,6 +1059,7 @@ export default function QuickTapPage() {
       qc.invalidateQueries({ queryKey: ['products-all'] });
       qc.invalidateQueries({ queryKey: ['top-sellers'] });
       qc.invalidateQueries({ queryKey: ['reorder-suggestions'] });
+      qc.invalidateQueries({ queryKey: ['expiry-alerts'] });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to import CSV. Check format.');
     } finally {
