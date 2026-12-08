@@ -1,7 +1,12 @@
+const fs = require('fs');
+const path = require('path');
 const Tesseract = require('tesseract.js');
 
+const SERVER_ROOT = path.resolve(__dirname, '../..');
+const HAS_LOCAL_TRAINEDDATA = fs.existsSync(path.join(SERVER_ROOT, 'eng.traineddata'));
+
 const MONTH_MAP = {
-  jan: 0, january: 0,
+  jan: 0, january: 0, '1an': 0,
   feb: 1, february: 1,
   mar: 2, march: 2,
   apr: 3, april: 3,
@@ -9,16 +14,16 @@ const MONTH_MAP = {
   jun: 5, june: 5,
   jul: 6, july: 6,
   aug: 7, august: 7,
-  sep: 8, sept: 8, september: 8,
-  oct: 9, october: 9,
-  nov: 10, november: 10,
-  dec: 11, december: 11,
+  sep: 8, sept: 8, september: 8, '8ep': 8, '5ep': 8,
+  oct: 9, october: 9, '0ct': 9,
+  nov: 10, november: 10, n0v: 10,
+  dec: 11, december: 11, '0ec': 11,
 };
 
 /**
  * Parse various expiry date formats found on Indian wholesale invoices:
  * - DD/MM/YYYY, DD-MM-YYYY
- * - DD-MMM-YYYY, DD MMM YYYY (e.g., 20-Oct-2027)
+ * - DD-MMM-YYYY, DD MMM YYYY (e.g., 20-Oct-2027, tolerating OCR typos like 15-8ep-2027)
  * - MM/YYYY, MM-YYYY, MM/YY, MM-YY (sets to last day of that month)
  * - YYYY-MM-DD
  * Returns ISO date string YYYY-MM-DD or null.
@@ -34,8 +39,8 @@ function parseExpiryDateString(raw) {
     return isNaN(d.getTime()) ? null : d.toISOString().split('T')[0];
   }
 
-  // DD-MMM-YYYY or DD MMM YYYY
-  m = s.match(/\b(0?[1-9]|[12]\d|3[01])[-\s/]([a-zA-Z]{3,9})[-\s/](20\d{2})\b/);
+  // DD-MMM-YYYY or DD MMM YYYY (allows digit-like OCR confusions such as 8ep, 0ct)
+  m = s.match(/\b(0?[1-9]|[12]\d|3[01])[-\s/]([a-zA-Z0-9]{3,9})[-\s/](20\d{2})\b/);
   if (m) {
     const monthIdx = MONTH_MAP[m[2].toLowerCase()];
     if (monthIdx !== undefined) {
@@ -52,7 +57,7 @@ function parseExpiryDateString(raw) {
   }
 
   // MMM-YYYY or MMM YYYY or MMM/YY
-  m = s.match(/\b([a-zA-Z]{3,9})[-\s/](20\d{2}|\d{2})(?!\d)\b/);
+  m = s.match(/\b([a-zA-Z0-9]{3,9})[-\s/](20\d{2}|\d{2})(?!\d)\b/);
   if (m) {
     const monthIdx = MONTH_MAP[m[1].toLowerCase()];
     if (monthIdx !== undefined) {
@@ -82,6 +87,19 @@ function tokenize(str) {
     .replace(/[^\w\s]/g, ' ')
     .split(/\s+/)
     .filter((t) => t.length >= 2 && !['pcs', 'pes', 'pc', 'ctn', 'box', 'nos', 'qty', 'pack', 'unit', 'units', 'dairy', 'beverages'].includes(t));
+}
+
+/**
+ * Strip trailing packaging tokens (e.g. "2 Ctn", "4Box", "1Crate", "3 Crates", "28d")
+ * that appear between product description and quantity on wholesale bills.
+ */
+function cleanProductDescription(desc) {
+  return (desc || '')
+    .replace(/^[\+\-•*\d]+[\.\)]?\s*/, '')
+    .replace(/\b\d+\s*(?:ctn|cin|cn|box(?:es)?|crates?|trays?|packs?|pk|bdl|bd|dl|28d)\b\.?/gi, ' ')
+    .replace(/\b28d\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /**
@@ -190,14 +208,14 @@ function parseInvoiceLines(rawText, userProducts = []) {
     let expiryDate = null;
     let batchNumber = '';
 
-    // Extract optional Batch & Expiry from the line if present
-    const expMatch = line.match(/(?:exp(?:iry)?\.?\s*[:\-]?\s*)(\d{1,2}[-/]\d{1,2}[-/]20\d{2}|\d{1,2}[-\s/][a-zA-Z]{3,9}[-\s/]20\d{2}|(?:0?[1-9]|1[0-2])[-/](?:20\d{2}|\d{2})|[a-zA-Z]{3,9}[-\s/](?:20\d{2}|\d{2}))/i);
+    // Extract optional Batch & Expiry from the line (tolerates OCR typos like "Balch:" & "15-8ep-2027")
+    const expMatch = line.match(/(?:exp(?:iry)?\.?\s*[:\-]?\s*)(\d{1,2}[-/]\d{1,2}[-/]20\d{2}|\d{1,2}[-\s/][a-zA-Z0-9]{3,9}[-\s/]20\d{2}|(?:0?[1-9]|1[0-2])[-/](?:20\d{2}|\d{2})|[a-zA-Z]{3,9}[-\s/](?:20\d{2}|\d{2}))/i);
     if (expMatch) {
       expiryDate = parseExpiryDateString(expMatch[1]);
       line = line.replace(expMatch[0], ' ');
     }
 
-    const batchMatch = line.match(/(?:batch|b\.?\s*no|bn|lot)\s*[:\-#]?\s*([A-Z0-9\-]{2,16})/i);
+    const batchMatch = line.match(/(?:b(?:at|al)c?h|b\.?\s*no|bn|lot)\s*[:\-#]?\s*([A-Z0-9\-]{2,16})/i);
     if (batchMatch) {
       batchNumber = batchMatch[1].trim();
       line = line.replace(batchMatch[0], ' ');
@@ -229,37 +247,40 @@ function parseInvoiceLines(rawText, userProducts = []) {
 
     // Clean OCR artifacts like "cti30" -> "cti 30", "botte24" -> "botte 24"
     const cleaned = noCurrencyCommas
-      .replace(/[₹$]/g, ' ')
-      .replace(/([a-zA-Z\/])(\d{1,4}\s+(?:pcs?|pes|pkts?|tubs?|btls?|bottles?|tetra|units?))/gi, '$1 $2')
+      .replace(/[₹$~]/g, ' ')
+      .replace(/([a-zA-Z\/])(\d{1,4}\s*(?:pcs?\.?|pes\.?|pkts?\.?|tubs?\.?|btls?\.?|bottles?\.?|tetra|units?))/gi, '$1 $2')
       .replace(/\s+/g, ' ')
       .trim();
 
     // Standard OCR invoice table row:
-    // "... <qty> [unit] <rate> <total>"
+    // "... <qty|garbled_qty> [unit.] <rate> <total>"
     const tableRowMatch = cleaned.match(
-      /^(?:\d+[\.\)]?\s+)?(.+?)\s+(\d{1,5})\s*(?:pcs?|pes|pkts?|tubs?|btls?|bottles?|tetra|units?|kg|ltr|l)?\s+(\d+(?:\.\d{1,2})?)\s+(\d+\.\d{2})$/i
+      /^(?:[\+\d]+[\.\)]?\s+)?(.+?)\s+([^\s]{1,6})\s*(?:pcs?\.?|pes\.?|pkts?\.?|tubs?\.?|btls?\.?|bottles?\.?|tetra|units?\.?|kg|ltr|l)?\s+(\d+(?:\.\d{1,2})?)\s+(\d+\.\d{2})$/i
     );
     if (tableRowMatch) {
-      const descPart = tableRowMatch[1];
-      let qty = parseInt(tableRowMatch[2], 10);
+      const descPart = cleanProductDescription(tableRowMatch[1]);
+      const rawQtyToken = tableRowMatch[2];
+      let qty = /^\d{1,5}$/.test(rawQtyToken) ? parseInt(rawQtyToken, 10) : NaN;
       let rate = parseFloat(tableRowMatch[3]);
       const total = parseFloat(tableRowMatch[4]);
 
-      // Sanity-fix OCR missing decimal in rate (e.g., 2200 instead of 22.00) or truncated qty
-      if (rate >= 100 && total > 0 && qty * rate > total * 2) {
+      // Sanity-fix OCR missing decimal in rate (e.g., 2200 instead of 22.00)
+      if (rate >= 100 && total > 0 && ((isNaN(qty) && rate > total) || (!isNaN(qty) && qty * rate > total * 2))) {
         rate = rate / 100;
       }
-      if (rate > 0 && total > 0 && Math.abs(qty * rate - total) > 1) {
+
+      // Recover truncated or OCR-garbled quantity (e.g. "Ir)" with Rate 12.00 and Total 576.00 → 48)
+      if (rate > 0 && total > 0 && (isNaN(qty) || Math.abs(qty * rate - total) > 1)) {
         const inferredQty = Math.round(total / rate);
-        if (inferredQty > 0 && inferredQty < 10000 && Math.abs(inferredQty * rate - total) < 1) {
+        if (inferredQty > 0 && inferredQty < 10000 && Math.abs(inferredQty * rate - total) < 0.5) {
           qty = inferredQty;
         }
       }
 
-      if (qty > 0 && qty < 10000) {
+      if (!isNaN(qty) && qty > 0 && qty < 10000 && descPart.length >= 2) {
         const matched = findBestProductMatch(descPart, userProducts);
         detected.push({
-          name: matched ? matched.name : descPart.trim(),
+          name: matched ? matched.name : descPart,
           qty,
           rate: isNaN(rate) ? 0 : rate,
           batchNumber,
@@ -270,9 +291,9 @@ function parseInvoiceLines(rawText, userProducts = []) {
     }
 
     // Simpler row: "Product Name   Qty   [Rate]"
-    const simpleMatch = cleaned.match(/^(?:\d+[\.\)]?\s+)?([a-zA-Z][a-zA-Z0-9\s\-&'.\/]{2,}?)\s+(\d{1,4})(?:\s+(\d+(?:\.\d{1,2})?))?$/);
+    const simpleMatch = cleaned.match(/^(?:[\+\d]+[\.\)]?\s+)?([a-zA-Z][a-zA-Z0-9\s\-&'.\/]{2,}?)\s+(\d{1,4})(?:\s+(\d+(?:\.\d{1,2})?))?$/);
     if (simpleMatch) {
-      const descPart = simpleMatch[1].trim();
+      const descPart = cleanProductDescription(simpleMatch[1]);
       const qty = parseInt(simpleMatch[2], 10);
       const rate = simpleMatch[3] ? parseFloat(simpleMatch[3]) : 0;
       if (qty > 0 && qty < 10000 && !/mumbai|chembur|road|station|cold\s*chain/i.test(descPart)) {
@@ -297,9 +318,11 @@ function parseInvoiceLines(rawText, userProducts = []) {
  * Run real Tesseract OCR on an uploaded image buffer.
  */
 async function extractTextFromImageBuffer(buffer) {
-  const result = await Tesseract.recognize(buffer, 'eng', {
-    logger: () => {},
-  });
+  const options = { logger: () => {} };
+  if (HAS_LOCAL_TRAINEDDATA) {
+    options.cachePath = SERVER_ROOT;
+  }
+  const result = await Tesseract.recognize(buffer, 'eng', options);
   return {
     text: result?.data?.text || '',
     confidence: Math.round(result?.data?.confidence || 0),

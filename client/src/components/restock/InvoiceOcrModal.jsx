@@ -74,6 +74,7 @@ export default function InvoiceOcrModal({ isOpen, onClose }) {
     if (!file) return;
     setInvoiceFile(file);
 
+    if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl);
     if (file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file);
       setFilePreviewUrl(url);
@@ -124,6 +125,7 @@ export default function InvoiceOcrModal({ isOpen, onClose }) {
   };
 
   const handleClose = () => {
+    if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl);
     setInvoiceFile(null);
     setFilePreviewUrl(null);
     setScannedData(null);
@@ -165,7 +167,7 @@ export default function InvoiceOcrModal({ isOpen, onClose }) {
             <div className="border-2 border-dashed border-primary-200 rounded-2xl p-6 text-center bg-primary-50/20 hover:bg-primary-50/40 transition-colors">
               <input
                 type="file"
-                accept="image/*,.pdf"
+                accept="image/*,.txt,.csv"
                 capture="environment"
                 id="invoice-photo-input"
                 className="hidden"
@@ -177,7 +179,7 @@ export default function InvoiceOcrModal({ isOpen, onClose }) {
                   {scanMutation.isPending ? 'Reading Invoice with OCR…' : 'Take Photo or Upload Wholesale Bill'}
                 </span>
                 <span className="text-xs text-gray-400 block">
-                  Supports GST invoices, handwritten bills, and photos of paper challans
+                  Supports PNG, JPG, WEBP invoice photos &amp; TXT/CSV delivery challans
                 </span>
               </label>
             </div>

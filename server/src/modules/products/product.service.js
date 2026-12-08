@@ -174,6 +174,61 @@ async function updateProduct(userId, id, data) {
     delete updateData.sellingPrice;
   }
 
+  // Keep batch quantities synchronized if currentStock is adjusted manually via Edit / +1 / -1
+  if (updateData.currentStock !== undefined && updateData.batches === undefined) {
+    const targetStock = Math.max(0, Number(updateData.currentStock) || 0);
+    updateData.currentStock = targetStock;
+
+    const currentDoc = await Product.findOne({ _id: id, userId, isActive: true });
+    if (!currentDoc) {
+      const err = new Error('Product not found');
+      err.statusCode = 404;
+      throw err;
+    }
+
+    if (Array.isArray(currentDoc.batches) && currentDoc.batches.length > 0) {
+      const batchSum = currentDoc.batches.reduce((sum, b) => sum + (b.quantity || 0), 0);
+      const delta = targetStock - batchSum;
+
+      if (delta < 0) {
+        // Deduct reduction in FEFO order (earliest expiry first)
+        let toDeduct = Math.abs(delta);
+        const sorted = currentDoc.batches
+          .map((b) => (b.toObject ? b.toObject() : { ...b }))
+          .sort((a, b) => {
+            if (a.expiryDate && b.expiryDate) return new Date(a.expiryDate) - new Date(b.expiryDate);
+            if (a.expiryDate) return -1;
+            if (b.expiryDate) return 1;
+            return new Date(a.receivedAt || 0) - new Date(b.receivedAt || 0);
+          });
+        for (const b of sorted) {
+          if (toDeduct <= 0) break;
+          if ((b.quantity || 0) <= 0) continue;
+          const take = Math.min(b.quantity, toDeduct);
+          b.quantity -= take;
+          toDeduct -= take;
+        }
+        updateData.batches = sorted.filter((b) => b.quantity > 0);
+      } else if (delta > 0) {
+        // Add manual increment to existing OPENING-STOCK or a MANUAL-ADJUST batch
+        const nextBatches = currentDoc.batches.map((b) => (b.toObject ? b.toObject() : { ...b }));
+        const opening = nextBatches.find((b) => b.batchNumber === 'OPENING-STOCK');
+        if (opening) {
+          opening.quantity += delta;
+        } else {
+          nextBatches.push({
+            batchNumber: 'MANUAL-ADJUST',
+            quantity: delta,
+            expiryDate: null,
+            receivedAt: new Date(),
+            costPrice: currentDoc.costPrice,
+          });
+        }
+        updateData.batches = nextBatches;
+      }
+    }
+  }
+
   const product = await Product.findOneAndUpdate(
     { _id: id, userId, isActive: true },
     { $set: updateData },
