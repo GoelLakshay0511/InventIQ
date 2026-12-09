@@ -4,8 +4,8 @@
   "description": "Smart restock predictions for kirana stores",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#16a34a",
+  "background_color": "#F3ECE9",
+  "theme_color": "#00637C",
   "icons": [
     {
       "src": "/icon.svg",

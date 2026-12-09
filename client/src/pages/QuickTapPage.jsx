@@ -1422,8 +1422,8 @@ export default function QuickTapPage() {
             style={{
               background: 'rgba(255, 255, 255, 0.96)',
               backdropFilter: 'blur(12px)',
-              border: '1.5px solid #a7f3d0',
-              boxShadow: '0 12px 32px -4px rgba(16, 185, 129, 0.18), 0 4px 12px rgba(0, 0, 0, 0.06)',
+              border: '1.5px solid #A4D2E0',
+              boxShadow: '0 12px 32px -4px rgba(0, 99, 124, 0.18), 0 4px 12px rgba(0, 0, 0, 0.06)',
             }}
           >
             <div className="min-w-0">
@@ -1458,7 +1458,7 @@ export default function QuickTapPage() {
                 type="button"
                 onClick={handleSave}
                 disabled={saveSales.isPending}
-                className="btn-primary py-2 px-4 sm:px-5 text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/20 active:scale-95 transition-all"
+                className="btn-primary py-2 px-4 sm:px-5 text-xs sm:text-sm font-bold shadow-md shadow-[#EC6745]/25 active:scale-95 transition-all"
               >
                 {saveSales.isPending ? 'Updating…' : 'Save Sales ➔'}
               </button>

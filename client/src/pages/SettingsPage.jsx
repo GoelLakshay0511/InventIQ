@@ -220,7 +220,7 @@ export default function SettingsPage() {
           {/* Identity & Status Hero Card */}
           <div className="card p-3.5 sm:p-5 bg-gradient-to-br from-white to-gray-50 border border-gray-200/80 w-full min-w-0">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-xl bg-gradient-to-tr from-emerald-600 to-green-500 flex items-center justify-center text-white font-black text-lg sm:text-xl shadow-xs shrink-0">
+              <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-xl bg-gradient-to-tr from-[#00637C] to-[#147C9B] flex items-center justify-center text-white font-black text-lg sm:text-xl shadow-xs shrink-0">
                 {form.storeName ? form.storeName.charAt(0).toUpperCase() : 'K'}
               </div>
               <div className="min-w-0 flex-1">
@@ -314,8 +314,8 @@ export default function SettingsPage() {
       {/* ── Tab 2: Forecasting Engine ─────────────────────────────────────────── */}
       {activeTab === 'inventory' && (
         <div className="space-y-4 w-full min-w-0">
-          <div className="p-3 bg-gradient-to-r from-emerald-500/10 via-emerald-50 to-teal-50 rounded-2xl border border-emerald-200/70 flex items-start gap-2.5">
-            <div className="p-1.5 bg-emerald-600 text-white rounded-lg shadow-xs shrink-0 mt-0.5">
+          <div className="p-3 bg-gradient-to-r from-[#EDF6F9] via-[#D4EAF1]/50 to-[#EDF6F9] rounded-2xl border border-[#A4D2E0] flex items-start gap-2.5">
+            <div className="p-1.5 bg-[#00637C] text-white rounded-lg shadow-xs shrink-0 mt-0.5">
               <Sparkles size={15} />
             </div>
             <div>
@@ -482,12 +482,12 @@ export default function SettingsPage() {
                 <div className="text-[10px] text-gray-400">{form.safetyStockDays} days buffer</div>
               </div>
 
-              <div className="bg-gradient-to-tr from-primary-600 to-emerald-600 p-2.5 rounded-xl text-white shadow-2xs">
-                <div className="text-[9px] uppercase font-bold text-emerald-100">Reorder At</div>
+              <div className="bg-gradient-to-tr from-[#00637C] to-[#004F64] p-2.5 rounded-xl text-white shadow-2xs">
+                <div className="text-[9px] uppercase font-bold text-[#D4EAF1]">Reorder At</div>
                 <div className="text-sm sm:text-base font-black mt-0.5">
                   {simulationData.reorderThreshold} packs
                 </div>
-                <div className="text-[10px] text-emerald-100">Automatic alert trigger</div>
+                <div className="text-[10px] text-[#D4EAF1]">Automatic alert trigger</div>
               </div>
             </div>
 

@@ -5,18 +5,19 @@ import apiClient from '../api/client';
 import useAuthStore from '../store/authStore';
 
 const C = {
-  green50: '#f0fdf4', green100: '#dcfce7', green200: '#bbf7d0',
-  green400: '#4ade80', green500: '#22c55e', green600: '#16a34a',
-  green700: '#15803d', green900: '#14532d', green950: '#052e16',
-  gray100: '#f3f4f6', gray200: '#e5e7eb', gray300: '#d1d5db',
-  gray400: '#9ca3af', gray500: '#6b7280', gray600: '#4b5563',
-  gray700: '#374151', gray800: '#1f2937', gray900: '#111827',
+  teal50: '#EDF6F9', teal100: '#D4EAF1', teal200: '#A4D2E0',
+  teal400: '#3D95B2', teal500: '#147C9B', teal600: '#00637C',
+  teal700: '#004F64', teal900: '#002935', teal950: '#001A22',
+  gray100: '#F1ECE9', gray200: '#E4DAD5', gray300: '#D7CBC5',
+  gray400: '#A79C97', gray500: '#8A7D78', gray600: '#6B5F5A',
+  gray700: '#4A413D', gray800: '#2F2A27', gray900: '#1E1A18',
+  accent: '#EC6745', accentDark: '#D4542F',
 };
 
 /* ── Reusable Input ─────────────────────────────────────────────────────── */
 function InputField({ id, label, type = 'text', placeholder, inputMode, autoComplete, value, onChange, hint, isPhone }) {
   const [focused, setFocused] = useState(false);
-  const [showPwd, setShowPwd] = useState(false); // false = password hidden, true = password shown
+  const [showPwd, setShowPwd] = useState(false);
   const isPwd = type === 'password';
   const resolvedType = isPwd ? (showPwd ? 'text' : 'password') : type;
 
@@ -54,13 +55,13 @@ function InputField({ id, label, type = 'text', placeholder, inputMode, autoComp
             padding: '.8125rem 1rem',
             paddingLeft: isPhone ? '4.8rem' : '1rem',
             paddingRight: isPwd ? '3rem' : '1rem',
-            border: `1.5px solid ${focused ? C.green500 : C.gray200}`,
+            border: `1.5px solid ${focused ? C.teal500 : C.gray200}`,
             borderRadius: '.75rem',
             fontSize: '.9375rem',
             color: C.gray900,
             background: focused ? '#fff' : C.gray100,
             outline: 'none',
-            boxShadow: focused ? `0 0 0 3px rgba(34,197,94,.12)` : 'none',
+            boxShadow: focused ? `0 0 0 3px rgba(0,99,124,.12)` : 'none',
             transition: 'all .2s',
             boxSizing: 'border-box',
           }}
@@ -79,13 +80,11 @@ function InputField({ id, label, type = 'text', placeholder, inputMode, autoComp
             }}
           >
             {showPwd ? (
-              /* Eye Open Icon (Displayed when text is shown, click to hide) */
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
             ) : (
-              /* Eye Off Icon (Displayed when text is hidden/dots, click to show) */
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                 <line x1="1" y1="1" x2="23" y2="23" />
@@ -159,97 +158,73 @@ export default function LoginPage() {
         @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
         @keyframes spin { to { transform: rotate(360deg); } }
         .iq-login-card { animation: fadeUp .5s ease both; }
-        .iq-submit:hover:not(:disabled) { background: ${C.green700} !important; box-shadow: 0 8px 24px rgba(22,163,74,.45) !important; transform: translateY(-1px); }
+        .iq-submit:hover:not(:disabled) { background: ${C.accentDark} !important; box-shadow: 0 8px 24px rgba(236,103,69,.45) !important; transform: translateY(-1px); }
         .iq-submit:active:not(:disabled) { transform: translateY(0); }
         .iq-submit:disabled { opacity: .65; cursor: not-allowed; }
-        .iq-link:hover { color: ${C.green700} !important; text-decoration: underline; }
-        .iq-ghost:hover { background: ${C.green50} !important; border-color: ${C.green600} !important; }
+        .iq-link:hover { color: ${C.teal700} !important; text-decoration: underline; }
+        .iq-ghost:hover { background: ${C.teal50} !important; border-color: ${C.teal600} !important; }
         .iq-eye-btn:hover { color: ${C.gray700} !important; }
 
-        /* Hides the browser's built-in default password reveal buttons */
         input[type="password"]::-ms-reveal,
-        input[type="password"]::-ms-clear {
-          display: none !important;
-        }
+        input[type="password"]::-ms-clear { display: none !important; }
         input[type="password"]::-webkit-credentials-auto-fill-button {
-          visibility: hidden !important;
-          pointer-events: none !important;
-          position: absolute !important;
-          right: 0 !important;
+          visibility: hidden !important; pointer-events: none !important; position: absolute !important; right: 0 !important;
         }
       `}</style>
 
-      {/* Full-page background */}
       <div style={{
         minHeight: '100vh',
-        background: `radial-gradient(ellipse 80% 60% at 50% -10%, ${C.green950}cc 0%, ${C.green900}88 40%, transparent 70%), ${C.gray100}`,
+        background: `radial-gradient(ellipse 80% 60% at 50% -10%, ${C.teal950}cc 0%, ${C.teal900}88 40%, transparent 70%), ${C.gray100}`,
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         padding: '2rem 1rem', position: 'relative', overflow: 'hidden',
       }}>
-        {/* Subtle grid pattern */}
         <div style={{ position: 'absolute', inset: 0, backgroundImage: `linear-gradient(${C.gray200} 1px, transparent 1px), linear-gradient(90deg, ${C.gray200} 1px, transparent 1px)`, backgroundSize: '40px 40px', opacity: .5 }} />
-        {/* Glow orb */}
-        <div style={{ position: 'absolute', width: 600, height: 600, borderRadius: '50%', background: `radial-gradient(circle, ${C.green600}22 0%, transparent 70%)`, top: -200, left: '50%', transform: 'translateX(-50%)' }} />
+        <div style={{ position: 'absolute', width: 600, height: 600, borderRadius: '50%', background: `radial-gradient(circle, ${C.teal600}22 0%, transparent 70%)`, top: -200, left: '50%', transform: 'translateX(-50%)' }} />
 
-        {/* Card */}
-        <div className="iq-login-card" style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 440, background: '#fff', borderRadius: '1.5rem', boxShadow: '0 4px 6px -1px rgba(0,0,0,.07), 0 24px 48px -12px rgba(0,0,0,.18)', border: `1.5px solid ${C.gray200}`, overflow: 'hidden' }}>
+        <div className="iq-login-card" style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 440, background: '#fff', borderRadius: '1.5rem', boxShadow: '0 4px 6px -1px rgba(0,99,124,.07), 0 24px 48px -12px rgba(0,99,124,.18)', border: `1.5px solid ${C.gray200}`, overflow: 'hidden' }}>
 
-          {/* Card top accent bar */}
-          <div style={{ height: 4, background: `linear-gradient(90deg, ${C.green600}, ${C.green400}, #34d399)` }} />
+          <div style={{ height: 4, background: `linear-gradient(90deg, ${C.accent}, ${C.accentDark}, ${C.teal600})` }} />
 
           <div style={{ padding: '2.5rem 2.5rem 2rem' }}>
-            {/* Brand Header */}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '2rem' }}>
               <img
                 src="/icon.svg"
                 alt="InventIQ"
-                style={{ width: 56, height: 56, borderRadius: 16, marginBottom: '1rem', boxShadow: `0 8px 24px rgba(22,163,74,.35)`, display: 'block' }}
+                style={{ width: 56, height: 56, borderRadius: 16, marginBottom: '1rem', boxShadow: `0 8px 24px rgba(0,99,124,.35)`, display: 'block' }}
               />
               <h1 style={{ fontFamily: "'Plus Jakarta Sans',sans-serif", fontSize: '1.625rem', fontWeight: 800, color: C.gray900, letterSpacing: '-.02em', marginBottom: '.25rem' }}>
                 Sign in to your store
               </h1>
               <p style={{ color: C.gray500, fontSize: '.875rem', textAlign: 'center' }}>
-                Access inventory forecasts & automated restock alerts
+                Access inventory forecasts &amp; automated restock alerts
               </p>
             </div>
 
-            {/* Form */}
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
               <InputField
-                id="phone"
-                label="Registered Mobile Number"
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel"
-                placeholder="98765 43210"
-                isPhone={true}
-                value={form.phone}
-                onChange={handleChange}
+                id="phone" label="Registered Mobile Number" type="tel"
+                inputMode="numeric" autoComplete="tel" placeholder="98765 43210"
+                isPhone={true} value={form.phone} onChange={handleChange}
               />
               <InputField
-                id="password"
-                label="Password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="Enter account password"
-                value={form.password}
-                onChange={handleChange}
+                id="password" label="Password" type="password"
+                autoComplete="current-password" placeholder="Enter account password"
+                value={form.password} onChange={handleChange}
               />
 
-              {/* Remember me */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '-.25rem', fontSize: '.8125rem' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '.5rem', color: C.gray600, cursor: 'pointer', userSelect: 'none' }}>
                   <input
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    style={{ accentColor: C.green600, width: 15, height: 15, cursor: 'pointer' }}
+                    style={{ accentColor: C.teal600, width: 15, height: 15, cursor: 'pointer' }}
                   />
                   Remember this device
                 </label>
                 <Link
                   to="/forgot-password"
-                  style={{ color: C.green600, fontWeight: 600, textDecoration: 'none', fontSize: '.8125rem', transition: 'color .2s' }}
+                  style={{ color: C.teal600, fontWeight: 600, textDecoration: 'none', fontSize: '.8125rem', transition: 'color .2s' }}
                   className="iq-link"
                 >
                   Forgot password?
@@ -261,9 +236,9 @@ export default function LoginPage() {
                 disabled={loading}
                 className="iq-submit"
                 style={{
-                  width: '100%', background: C.green600, color: '#fff', fontWeight: 700,
+                  width: '100%', background: C.accent, color: '#fff', fontWeight: 700,
                   fontSize: '1rem', padding: '.9rem', borderRadius: '.75rem', border: 'none',
-                  cursor: 'pointer', marginTop: '.375rem', boxShadow: `0 4px 16px rgba(22,163,74,.35)`,
+                  cursor: 'pointer', marginTop: '.375rem', boxShadow: `0 4px 16px rgba(236,103,69,.35)`,
                   transition: 'all .2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem'
                 }}
               >
@@ -278,7 +253,6 @@ export default function LoginPage() {
               </button>
             </form>
 
-            {/* Divider */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '.875rem', margin: '1.5rem 0' }}>
               <div style={{ flex: 1, height: 1, background: C.gray200 }} />
               <span style={{ fontSize: '.75rem', color: C.gray400, whiteSpace: 'nowrap' }}>New to InventIQ?</span>
@@ -299,7 +273,6 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          {/* Card footer */}
           <div style={{ background: C.gray100, borderTop: `1px solid ${C.gray200}`, padding: '1rem 2.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.5rem' }}>
             <Link to="/" className="iq-link" style={{ fontSize: '.8125rem', color: C.gray500, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '.375rem', transition: 'color .2s' }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -317,7 +290,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Below card */}
         <p style={{ marginTop: '1.5rem', color: C.gray500, fontSize: '.8125rem', textAlign: 'center', position: 'relative', zIndex: 1 }}>
           © 2026 InventIQ Technologies Inc. · All rights reserved
         </p>

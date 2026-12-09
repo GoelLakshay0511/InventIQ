@@ -5,14 +5,14 @@ import useAuthStore from '../store/authStore';
 
 const PRIVACY_STYLES = `
   .iq-sp-nav-inner { max-width:1200px; margin:0 auto; padding:.875rem 1.5rem; display:flex; align-items:center; justify-content:space-between; }
-  .iq-sp-logo { display:flex; align-items:center; gap:.625rem; text-decoration:none; font-family:'Outfit',sans-serif; font-weight:800; font-size:1.35rem; color:#15803d; white-space:nowrap; }
-  .iq-sp-logo-badge { width:34px; height:34px; min-width:34px; background:#16a34a; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1rem; color:#fff; }
+  .iq-sp-logo { display:flex; align-items:center; gap:.625rem; text-decoration:none; font-family:'Outfit',sans-serif; font-weight:800; font-size:1.35rem; color:#004F64; white-space:nowrap; }
+  .iq-sp-logo-badge { width:34px; height:34px; min-width:34px; background:#00637C; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1rem; color:#fff; }
   .iq-sp-nav-right { display:flex; align-items:center; gap:1rem; }
-  .iq-sp-nav-home { color:#4b5563; text-decoration:none; font-size:.9rem; font-weight:500; white-space:nowrap; }
-  .iq-sp-cta { background:#16a34a; color:#fff; text-decoration:none; font-size:.9rem; font-weight:600; padding:.45rem 1.15rem; border-radius:8px; box-shadow:0 2px 8px rgba(22,163,74,.3); display:inline-flex; align-items:center; gap:.4rem; white-space:nowrap; }
-  .iq-sp-login-btn { color:#374151; text-decoration:none; font-size:.9rem; font-weight:600; padding:.45rem 1rem; border-radius:8px; border:1.5px solid #e5e7eb; white-space:nowrap; }
-  .iq-sp-get-started { background:#16a34a; color:#fff; text-decoration:none; font-size:.9rem; font-weight:600; padding:.45rem 1.15rem; border-radius:8px; box-shadow:0 2px 8px rgba(22,163,74,.3); white-space:nowrap; }
-  .iq-sp-hero { background:linear-gradient(135deg,#14532d 0%,#15803d 100%); color:#fff; padding:3.5rem 1.5rem; text-align:center; }
+  .iq-sp-nav-home { color:#6B5F5A; text-decoration:none; font-size:.9rem; font-weight:500; white-space:nowrap; }
+  .iq-sp-cta { background:#EC6745; color:#fff; text-decoration:none; font-size:.9rem; font-weight:600; padding:.45rem 1.15rem; border-radius:8px; box-shadow:0 2px 8px rgba(236,103,69,.3); display:inline-flex; align-items:center; gap:.4rem; white-space:nowrap; }
+  .iq-sp-login-btn { color:#4A413D; text-decoration:none; font-size:.9rem; font-weight:600; padding:.45rem 1rem; border-radius:8px; border:1.5px solid #E4DAD5; white-space:nowrap; }
+  .iq-sp-get-started { background:#EC6745; color:#fff; text-decoration:none; font-size:.9rem; font-weight:600; padding:.45rem 1.15rem; border-radius:8px; box-shadow:0 2px 8px rgba(236,103,69,.3); white-space:nowrap; }
+  .iq-sp-hero { background:linear-gradient(135deg,#002935 0%,#004F64 100%); color:#fff; padding:3.5rem 1.5rem; text-align:center; }
   .iq-sp-main { max-width:840px; margin:0 auto; padding:3.5rem 1.5rem; flex:1; line-height:1.7; }
   @media (max-width:640px) {
     .iq-sp-nav-inner { padding:.6rem 1rem; }
@@ -29,21 +29,8 @@ const PRIVACY_STYLES = `
 `;
 
 const C = {
-  green50: '#f0fdf4',
-  green100: '#dcfce7',
-  green200: '#bbf7d0',
-  green600: '#16a34a',
-  green700: '#15803d',
-  green900: '#14532d',
-  gray50: '#f9fafb',
-  gray100: '#f3f4f6',
-  gray200: '#e5e7eb',
-  gray400: '#9ca3af',
-  gray500: '#6b7280',
-  gray600: '#4b5563',
-  gray700: '#374151',
-  gray800: '#1f2937',
-  gray900: '#111827',
+  teal50: '#EDF6F9', teal200: '#A4D2E0', teal600: '#00637C', teal700: '#004F64', teal900: '#002935',
+  gray200: '#E4DAD5', gray600: '#6B5F5A', gray900: '#1E1A18',
 };
 
 export default function PrivacyPage() {
@@ -55,11 +42,10 @@ export default function PrivacyPage() {
   }, []);
 
   return (
-    <div style={{ fontFamily: "'Inter',system-ui,sans-serif", background: '#fff', color: C.gray900, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ fontFamily: "'Inter',system-ui,sans-serif", background: '#F3ECE9', color: C.gray900, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <style>{PRIVACY_STYLES}</style>
 
-      {/* ── TOP NAV ──────────────────────────────────────────────────────── */}
-      <header style={{ background: '#fff', borderBottom: `1px solid ${C.gray200}`, position: 'sticky', top: 0, zIndex: 100 }}>
+      <header style={{ background: '#F3ECE9', borderBottom: `1px solid ${C.gray200}`, position: 'sticky', top: 0, zIndex: 100 }}>
         <div className="iq-sp-nav-inner">
           <Link to="/" className="iq-sp-logo">
             <div className="iq-sp-logo-badge">📦</div>
@@ -81,7 +67,6 @@ export default function PrivacyPage() {
         </div>
       </header>
 
-      {/* ── HERO BANNER ─────────────────────────────────────────────────── */}
       <section className="iq-sp-hero">
         <div style={{ maxWidth: 800, margin: '0 auto' }}>
           <h1 style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(1.75rem, 5vw, 2.75rem)', fontWeight: 800, marginBottom: '.5rem' }}>
@@ -93,9 +78,8 @@ export default function PrivacyPage() {
         </div>
       </section>
 
-      {/* ── MAIN CONTENT ────────────────────────────────────────────────── */}
       <main className="iq-sp-main">
-        <div style={{ background: C.green50, border: `1px solid ${C.green200}`, padding: '1.25rem 1.5rem', borderRadius: 12, marginBottom: '2.5rem', color: C.green900, fontSize: '.9375rem' }}>
+        <div style={{ background: C.teal50, border: `1px solid ${C.teal200}`, padding: '1.25rem 1.5rem', borderRadius: 12, marginBottom: '2.5rem', color: C.teal900, fontSize: '.9375rem' }}>
           <strong>🔒 Summary:</strong> InventIQ does not sell, lease, or distribute your store inventory or customer sales data to third parties. Your data is used exclusively for generating inventory restock forecasts and facilitating distributor orders.
         </div>
 
@@ -130,7 +114,7 @@ export default function PrivacyPage() {
 
         <section style={{ marginBottom: '2.5rem' }}>
           <h2 style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.35rem', fontWeight: 700, color: C.gray900, marginBottom: '.75rem' }}>
-            3. Data Security & Storage
+            3. Data Security &amp; Storage
           </h2>
           <p style={{ color: C.gray600, fontSize: '.9375rem' }}>
             We implement industry-standard database encryption and access controls. Passwords are cryptographically hashed using bcrypt. Your sessions are protected by timed JSON Web Tokens, and databases are hosted on secured MongoDB Atlas infrastructure with strict IP whitelisting.
@@ -142,13 +126,13 @@ export default function PrivacyPage() {
             4. Third-Party Interactions
           </h2>
           <p style={{ color: C.gray600, fontSize: '.9375rem' }}>
-            When you tap "Send via WhatsApp", InventIQ does not expose your database to WhatsApp or Meta. The application merely generates a client-side link that triggers WhatsApp on your local device. No proprietary inventory data is transmitted to external ad networks.
+            When you tap &quot;Send via WhatsApp&quot;, InventIQ does not expose your database to WhatsApp or Meta. The application merely generates a client-side link that triggers WhatsApp on your local device. No proprietary inventory data is transmitted to external ad networks.
           </p>
         </section>
 
         <section style={{ marginBottom: '2rem' }}>
           <h2 style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.35rem', fontWeight: 700, color: C.gray900, marginBottom: '.75rem' }}>
-            5. Store Owner Rights & Support
+            5. Store Owner Rights &amp; Support
           </h2>
           <p style={{ color: C.gray600, fontSize: '.9375rem' }}>
             You have full ownership of your catalog and sales records. You may export or request deletion of your store profile and associated historical sales records at any time by contacting us at <strong>privacy@inventiq.in</strong>.
@@ -156,7 +140,6 @@ export default function PrivacyPage() {
         </section>
       </main>
 
-      {/* ── FOOTER ──────────────────────────────────────────────────────── */}
       <SiteFooter />
 
     </div>

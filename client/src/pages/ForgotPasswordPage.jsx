@@ -4,12 +4,13 @@ import toast from 'react-hot-toast';
 import apiClient from '../api/client';
 
 const C = {
-  green50: '#f0fdf4', green100: '#dcfce7', green200: '#bbf7d0',
-  green400: '#4ade80', green500: '#22c55e', green600: '#16a34a',
-  green700: '#15803d', green900: '#14532d', green950: '#052e16',
-  gray100: '#f3f4f6', gray200: '#e5e7eb', gray300: '#d1d5db',
-  gray400: '#9ca3af', gray500: '#6b7280', gray600: '#4b5563',
-  gray700: '#374151', gray800: '#1f2937', gray900: '#111827',
+  teal50: '#EDF6F9', teal100: '#D4EAF1', teal200: '#A4D2E0',
+  teal400: '#3D95B2', teal500: '#147C9B', teal600: '#00637C',
+  teal700: '#004F64', teal900: '#002935', teal950: '#001A22',
+  gray100: '#F1ECE9', gray200: '#E4DAD5', gray300: '#D7CBC5',
+  gray400: '#A79C97', gray500: '#8A7D78', gray600: '#6B5F5A',
+  gray700: '#4A413D', gray800: '#2F2A27', gray900: '#1E1A18',
+  accent: '#EC6745', accentDark: '#D4542F',
   red500: '#ef4444',
 };
 
@@ -45,10 +46,10 @@ function InputField({ id, label, type = 'text', placeholder, inputMode, autoComp
             width: '100%', padding: '.8125rem 1rem',
             paddingLeft: isPhone ? '4.8rem' : '1rem',
             paddingRight: isPwd ? '3rem' : '1rem',
-            border: `1.5px solid ${focused ? C.green500 : C.gray200}`,
+            border: `1.5px solid ${focused ? C.teal500 : C.gray200}`,
             borderRadius: '.75rem', fontSize: '.9375rem', color: C.gray900,
             background: focused ? '#fff' : C.gray100, outline: 'none',
-            boxShadow: focused ? `0 0 0 3px rgba(34,197,94,.12)` : 'none',
+            boxShadow: focused ? `0 0 0 3px rgba(0,99,124,.12)` : 'none',
             transition: 'all .2s', boxSizing: 'border-box',
           }}
         />
@@ -69,7 +70,7 @@ function StrengthBar({ password }) {
   if (!password) return null;
   const len = password.length;
   const score = len >= 10 ? 4 : len >= 8 ? 3 : len >= 6 ? 2 : len >= 3 ? 1 : 0;
-  const colors = ['', '#ef4444', '#f97316', C.green400, C.green600];
+  const colors = ['', '#ef4444', '#f97316', C.teal400, C.teal600];
   const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginTop: '-.25rem' }}>
@@ -89,15 +90,15 @@ function StepDots({ current, total }) {
       {Array.from({ length: total }, (_, i) => i + 1).map((s, i, arr) => (
         <div key={s} style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.375rem' }}>
-            <div style={{ width: 26, height: 26, borderRadius: '50%', background: current >= s ? C.green600 : C.gray200, color: current >= s ? '#fff' : C.gray500, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '.75rem', fontWeight: 700, transition: 'all .3s', flexShrink: 0 }}>
+            <div style={{ width: 26, height: 26, borderRadius: '50%', background: current >= s ? C.teal600 : C.gray200, color: current >= s ? '#fff' : C.gray500, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '.75rem', fontWeight: 700, transition: 'all .3s', flexShrink: 0 }}>
               {current > s ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg> : s}
             </div>
-            <span style={{ fontSize: '.75rem', fontWeight: 600, color: current >= s ? C.green700 : C.gray400, transition: 'color .3s' }}>
+            <span style={{ fontSize: '.75rem', fontWeight: 600, color: current >= s ? C.teal700 : C.gray400, transition: 'color .3s' }}>
               {labels[s - 1]}
             </span>
           </div>
           {i < arr.length - 1 && (
-            <div style={{ width: 20, height: 2, borderRadius: 2, background: current > s ? C.green400 : C.gray200, transition: 'background .3s', margin: '0 .1rem' }} />
+            <div style={{ width: 20, height: 2, borderRadius: 2, background: current > s ? C.teal400 : C.gray200, transition: 'background .3s', margin: '0 .1rem' }} />
           )}
         </div>
       ))}
@@ -156,10 +157,10 @@ function OtpInput({ value, onChange }) {
             onPaste={handlePaste}
             style={{
               width: 48, height: 56, textAlign: 'center', fontSize: '1.5rem', fontWeight: 700,
-              border: `2px solid ${filled ? C.green500 : C.gray200}`,
+              border: `2px solid ${filled ? C.teal500 : C.gray200}`,
               borderRadius: '.75rem', outline: 'none', color: C.gray900,
-              background: filled ? C.green50 : C.gray100,
-              boxShadow: filled ? `0 0 0 3px rgba(34,197,94,.10)` : 'none',
+              background: filled ? C.teal50 : C.gray100,
+              boxShadow: filled ? `0 0 0 3px rgba(0,99,124,.10)` : 'none',
               transition: 'all .18s', caretColor: 'transparent', boxSizing: 'border-box',
             }}
           />
@@ -187,21 +188,17 @@ export default function ForgotPasswordPage() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
 
-  // Step 1 state
   const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');           // only shown for legacy accounts
-  const [needsEmail, setNeedsEmail] = useState(false);  // true when account has no email
-  const [maskedEmail, setMaskedEmail] = useState('');   // "la****@gmail.com"
+  const [email, setEmail] = useState('');
+  const [needsEmail, setNeedsEmail] = useState(false);
+  const [maskedEmail, setMaskedEmail] = useState('');
 
-  // Step 2 state
   const [otp, setOtp] = useState('');
   const { remaining: countdown, reset: resetCountdown } = useCountdown(0);
 
-  // Step 3 state
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  /* ── Step 1: Send OTP ─────────────────────────────────────────────────── */
   const handleSendOtp = async (e) => {
     e.preventDefault();
     if (!/^[6-9]\d{9}$/.test(phone)) { toast.error('Please enter a valid 10-digit Indian mobile number.'); return; }
@@ -223,7 +220,6 @@ export default function ForgotPasswordPage() {
     } catch (err) {
       const body = err.response?.data;
       if (body?.needsEmail) {
-        // Legacy account — show email field
         setNeedsEmail(true);
         toast.error(body.message || 'Please provide your email address to continue.');
       } else {
@@ -234,7 +230,6 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  /* ── Resend OTP ──────────────────────────────────────────────────────── */
   const handleResend = async () => {
     if (countdown > 0) return;
     setLoading(true);
@@ -258,14 +253,12 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  /* ── Step 2 → 3: Verify OTP (just advance step, actual verify on submit) */
   const handleVerifyStep = (e) => {
     e.preventDefault();
     if (otp.length < 6) { toast.error('Please enter the full 6-digit code.'); return; }
     setStep(3);
   };
 
-  /* ── Step 3: Reset Password ──────────────────────────────────────────── */
   const handleResetPassword = async (e) => {
     e.preventDefault();
     if (newPassword.length < 6) { toast.error('Password must be at least 6 characters.'); return; }
@@ -279,7 +272,6 @@ export default function ForgotPasswordPage() {
     } catch (err) {
       const body = err.response?.data;
       toast.error(body?.message || 'Reset failed. Please try again.');
-      // If OTP was wrong / expired, send user back to OTP step
       if (err.response?.status === 400 || err.response?.status === 429) {
         setStep(2);
       }
@@ -288,15 +280,13 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  /* ── Shared styles ───────────────────────────────────────────────────── */
   const submitBtnStyle = {
-    width: '100%', background: C.green600, color: '#fff', fontWeight: 700,
+    width: '100%', background: C.accent, color: '#fff', fontWeight: 700,
     fontSize: '1rem', padding: '.9rem', borderRadius: '.75rem', border: 'none',
-    cursor: 'pointer', boxShadow: `0 4px 16px rgba(22,163,74,.35)`,
+    cursor: 'pointer', boxShadow: `0 4px 16px rgba(236,103,69,.35)`,
     transition: 'all .2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem',
   };
 
-  /* ── Render ─────────────────────────────────────────────────────────────── */
   return (
     <>
       <style>{`
@@ -308,10 +298,10 @@ export default function ForgotPasswordPage() {
         @keyframes slideDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
         .iq-fp-card { animation: fadeUp .5s ease both; }
         .iq-email-reveal { animation: slideDown .3s ease both; }
-        .iq-submit:hover:not(:disabled) { background: ${C.green700} !important; box-shadow: 0 8px 24px rgba(22,163,74,.45) !important; transform: translateY(-1px); }
+        .iq-submit:hover:not(:disabled) { background: ${C.accentDark} !important; box-shadow: 0 8px 24px rgba(236,103,69,.45) !important; transform: translateY(-1px); }
         .iq-submit:active:not(:disabled) { transform: translateY(0) !important; }
         .iq-submit:disabled { opacity:.65; cursor:not-allowed; }
-        .iq-link:hover { color: ${C.green700} !important; text-decoration: underline; }
+        .iq-link:hover { color: ${C.teal700} !important; text-decoration: underline; }
         .iq-resend:hover:not(:disabled) { text-decoration: underline; }
         .iq-resend:disabled { opacity:.5; cursor:not-allowed; }
         .iq-back:hover { background: ${C.gray200} !important; }
@@ -319,33 +309,27 @@ export default function ForgotPasswordPage() {
 
       <div style={{
         minHeight: '100vh',
-        background: `radial-gradient(ellipse 80% 60% at 50% -10%, ${C.green950}cc 0%, ${C.green900}88 40%, transparent 70%), ${C.gray100}`,
+        background: `radial-gradient(ellipse 80% 60% at 50% -10%, ${C.teal950}cc 0%, ${C.teal900}88 40%, transparent 70%), ${C.gray100}`,
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         padding: '2rem 1rem', position: 'relative', overflow: 'hidden',
       }}>
-        {/* Background grid */}
         <div style={{ position: 'absolute', inset: 0, backgroundImage: `linear-gradient(${C.gray200} 1px, transparent 1px), linear-gradient(90deg, ${C.gray200} 1px, transparent 1px)`, backgroundSize: '40px 40px', opacity: .5 }} />
-        <div style={{ position: 'absolute', width: 600, height: 600, borderRadius: '50%', background: `radial-gradient(circle, ${C.green600}22 0%, transparent 70%)`, top: -200, left: '50%', transform: 'translateX(-50%)' }} />
+        <div style={{ position: 'absolute', width: 600, height: 600, borderRadius: '50%', background: `radial-gradient(circle, ${C.teal600}22 0%, transparent 70%)`, top: -200, left: '50%', transform: 'translateX(-50%)' }} />
 
-        {/* Card */}
-        <div className="iq-fp-card" style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 460, background: '#fff', borderRadius: '1.5rem', boxShadow: '0 4px 6px -1px rgba(0,0,0,.07), 0 24px 48px -12px rgba(0,0,0,.18)', border: `1px solid ${C.gray200}`, overflow: 'hidden' }}>
+        <div className="iq-fp-card" style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 460, background: '#fff', borderRadius: '1.5rem', boxShadow: '0 4px 6px -1px rgba(0,99,124,.07), 0 24px 48px -12px rgba(0,99,124,.18)', border: `1px solid ${C.gray200}`, overflow: 'hidden' }}>
 
-          {/* Accent bar */}
-          <div style={{ height: 4, background: `linear-gradient(90deg, ${C.green600}, ${C.green400}, #34d399)` }} />
+          <div style={{ height: 4, background: `linear-gradient(90deg, ${C.accent}, ${C.accentDark}, ${C.teal600})` }} />
 
           <div style={{ padding: '2.5rem 2.5rem 2rem' }}>
 
-            {/* Brand */}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <div style={{ width: 56, height: 56, background: `linear-gradient(135deg, ${C.green700}, ${C.green500})`, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.75rem', marginBottom: '1rem', boxShadow: `0 8px 24px rgba(22,163,74,.35)` }}>🔑</div>
+              <div style={{ width: 56, height: 56, background: `linear-gradient(135deg, ${C.teal700}, ${C.teal500})`, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.75rem', marginBottom: '1rem', boxShadow: `0 8px 24px rgba(0,99,124,.35)` }}>🔑</div>
               <h1 style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.625rem', fontWeight: 800, color: C.gray900, letterSpacing: '-.02em', marginBottom: '.25rem' }}>Forgot password?</h1>
               <p style={{ color: C.gray500, fontSize: '.875rem', textAlign: 'center' }}>Reset your password in just 3 quick steps.</p>
             </div>
 
-            {/* Step dots */}
             <StepDots current={step} total={3} />
 
-            {/* ── Step 1: Find account ────────────────────────────────────── */}
             {step === 1 && (
               <form onSubmit={handleSendOtp} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
                 <InputField
@@ -356,7 +340,6 @@ export default function ForgotPasswordPage() {
                   hint="Enter the phone number linked to your InventIQ account."
                 />
 
-                {/* Email field — slides in only for legacy accounts */}
                 {needsEmail && (
                   <div className="iq-email-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
                     <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '.75rem', padding: '.875rem 1rem', fontSize: '.8125rem', color: '#92400e', display: 'flex', gap: '.5rem' }}>
@@ -381,13 +364,11 @@ export default function ForgotPasswordPage() {
               </form>
             )}
 
-            {/* ── Step 2: OTP verification ──────────────────────────────── */}
             {step === 2 && (
               <form onSubmit={handleVerifyStep} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
 
-                {/* Email hint */}
                 <div style={{ textAlign: 'center' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '.5rem', background: C.green50, border: `1px solid ${C.green200}`, borderRadius: '2rem', padding: '.5rem 1rem', fontSize: '.875rem', color: C.green700, fontWeight: 600, marginBottom: '.5rem' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '.5rem', background: C.teal50, border: `1px solid ${C.teal200}`, borderRadius: '2rem', padding: '.5rem 1rem', fontSize: '.875rem', color: C.teal700, fontWeight: 600, marginBottom: '.5rem' }}>
                     <span>📧</span>
                     <span>{maskedEmail}</span>
                   </div>
@@ -397,17 +378,15 @@ export default function ForgotPasswordPage() {
                   </p>
                 </div>
 
-                {/* OTP boxes */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '.875rem' }}>
                   <label style={{ textAlign: 'center', fontSize: '.875rem', fontWeight: 600, color: C.gray700 }}>Enter verification code</label>
                   <OtpInput value={otp} onChange={setOtp} />
                 </div>
 
-                {/* Resend */}
                 <div style={{ textAlign: 'center', fontSize: '.8125rem', color: C.gray500 }}>
                   Didn't receive it?{' '}
                   <button type="button" disabled={countdown > 0 || loading} onClick={handleResend} className="iq-resend"
-                    style={{ background: 'none', border: 'none', color: countdown > 0 ? C.gray400 : C.green600, fontWeight: 600, cursor: countdown > 0 ? 'not-allowed' : 'pointer', padding: 0, fontSize: '.8125rem' }}>
+                    style={{ background: 'none', border: 'none', color: countdown > 0 ? C.gray400 : C.teal600, fontWeight: 600, cursor: countdown > 0 ? 'not-allowed' : 'pointer', padding: 0, fontSize: '.8125rem' }}>
                     {countdown > 0 ? `Resend in ${countdown}s` : 'Resend code'}
                   </button>
                 </div>
@@ -427,17 +406,15 @@ export default function ForgotPasswordPage() {
               </form>
             )}
 
-            {/* ── Step 3: New password ──────────────────────────────────── */}
             {step === 3 && (
               <form onSubmit={handleResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
 
-                {/* Success badge */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '.625rem', background: C.green50, border: `1px solid ${C.green200}`, borderRadius: '.875rem', padding: '.75rem 1rem' }}>
-                  <div style={{ width: 28, height: 28, background: C.green600, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '.625rem', background: C.teal50, border: `1px solid ${C.teal200}`, borderRadius: '.875rem', padding: '.75rem 1rem' }}>
+                  <div style={{ width: 28, height: 28, background: C.teal600, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
                   </div>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: '.875rem', color: C.green700 }}>Identity verified!</div>
+                    <div style={{ fontWeight: 600, fontSize: '.875rem', color: C.teal700 }}>Identity verified!</div>
                     <div style={{ fontSize: '.75rem', color: C.gray500 }}>Set your new password below.</div>
                   </div>
                 </div>
@@ -455,9 +432,8 @@ export default function ForgotPasswordPage() {
                   value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)}
                 />
 
-                {/* Match indicator */}
                 {confirmPassword.length > 0 && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '.375rem', fontSize: '.8125rem', fontWeight: 500, color: newPassword === confirmPassword ? C.green600 : C.red500 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '.375rem', fontSize: '.8125rem', fontWeight: 500, color: newPassword === confirmPassword ? C.teal600 : C.red500 }}>
                     {newPassword === confirmPassword
                       ? <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>Passwords match</>
                       : <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>Passwords don't match</>
@@ -474,7 +450,6 @@ export default function ForgotPasswordPage() {
               </form>
             )}
 
-            {/* Back to login */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '.875rem', margin: '1.5rem 0 0' }}>
               <div style={{ flex: 1, height: 1, background: C.gray200 }} />
               <Link to="/login" className="iq-link" style={{ fontSize: '.8125rem', color: C.gray500, textDecoration: 'none', whiteSpace: 'nowrap', transition: 'color .2s' }}>
@@ -484,7 +459,6 @@ export default function ForgotPasswordPage() {
             </div>
           </div>
 
-          {/* Footer */}
           <div style={{ background: C.gray100, borderTop: `1px solid ${C.gray200}`, padding: '1rem 2.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.5rem' }}>
             <Link to="/" className="iq-link" style={{ fontSize: '.8125rem', color: C.gray500, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '.375rem', transition: 'color .2s' }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m0 0l7 7m-7-7l7-7" /></svg>
