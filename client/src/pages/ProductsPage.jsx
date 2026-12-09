@@ -1608,9 +1608,9 @@ export default function ProductsPage() {
       )}
 
       <style>{`
-        .label-sm { display:block; font-size:.75rem; font-weight:500; color:#374151; margin-bottom:.25rem; }
-        .input-field { width:100%; border:1px solid #d1d5db; border-radius:.5rem; padding:.5rem .75rem; font-size:.875rem; outline:none; }
-        .input-field:focus { outline:none; border-color:#16a34a; box-shadow:0 0 0 2px #bbf7d0; }
+        .label-sm { display:block; font-size:.75rem; font-weight:500; color:#4A413D; margin-bottom:.25rem; }
+        .input-field { width:100%; border:1px solid #D7CBC5; border-radius:.5rem; padding:.5rem .75rem; font-size:.875rem; outline:none; }
+        .input-field:focus { outline:none; border-color:#00637C; box-shadow:0 0 0 2px #D4EAF1; }
       `}</style>
     </div>
   );

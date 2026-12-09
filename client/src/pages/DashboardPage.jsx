@@ -27,11 +27,8 @@ const urgencyColors = {
   critical: { bg: 'bg-red-50',    border: 'border-red-200',    badge: 'bg-red-100 text-red-700',       bar: '#ef4444', left: '#ef4444' },
   high:     { bg: 'bg-orange-50', border: 'border-orange-200', badge: 'bg-orange-100 text-orange-700',  bar: '#f97316', left: '#f97316' },
   medium:   { bg: 'bg-yellow-50', border: 'border-yellow-200', badge: 'bg-yellow-100 text-yellow-700',  bar: '#eab308', left: '#eab308' },
-  low:      { bg: 'bg-green-50',  border: 'border-green-200',  badge: 'bg-green-100 text-green-700',    bar: '#22c55e', left: '#22c55e' },
+  low:      { bg: 'bg-[#EDF6F9]',  border: 'border-[#A4D2E0]',  badge: 'bg-[#D4EAF1] text-[#004F64]',    bar: '#147C9B', left: '#147C9B' },
 };
-
-/* module-level so useMemo deps stay stable */
-const urgencyWeight = { critical: 4, high: 3, medium: 2, low: 1 };
 
 /* ── Skeleton loader — matches dashboard structure ───────────────────────── */
 function DashboardSkeleton() {
@@ -45,21 +42,25 @@ function DashboardSkeleton() {
         </div>
         <div className="skeleton h-10 w-44 rounded-xl" />
       </div>
-      {/* stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[0,1,2,3].map(i => (
-          <div key={i} className="card flex items-center gap-4">
-            <div className="skeleton w-12 h-12 rounded-2xl shrink-0" />
-            <div className="space-y-2 flex-1">
+      {/* stat tiles */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[0, 1, 2, 3].map(i => (
+          <div key={i} className="card space-y-3 p-4">
+            <div className="flex items-center justify-between">
+              <div className="skeleton w-9 h-9 rounded-xl" />
+              <div className="skeleton h-4 w-2" />
+            </div>
+            <div className="space-y-2">
+              <div className="skeleton h-3 w-24" />
+              <div className="skeleton h-7 w-16" />
               <div className="skeleton h-3 w-20" />
-              <div className="skeleton h-8 w-10" />
             </div>
           </div>
         ))}
       </div>
       {/* quick actions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {[0,1,2].map(i => <div key={i} className="card skeleton h-16" />)}
+        {[0, 1, 2].map(i => <div key={i} className="card skeleton h-16" />)}
       </div>
       {/* chart + alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -70,26 +71,45 @@ function DashboardSkeleton() {
   );
 }
 
-/** Small stat card used in the top stats row */
-function StatCard({ icon: Icon, label, shortLabel, value, color = 'text-gray-700', iconBg = 'bg-gray-100/80', to }) {
+/** 4-tile KPI card matching Crystal Teal hero + warm-light reference style */
+function StatTile({ icon: Icon, label, value, delta, deltaPositive, dark, to }) {
+  const bg     = dark ? '#00637C' : '#FFFFFF';
+  const fg     = dark ? '#F3ECE9' : '#00637C';
+  const sub    = dark ? '#B8DCE6' : '#8A7D78';
+  const chipBg = dark ? 'rgba(255,255,255,0.14)' : '#EDF6F9';
+
   const content = (
-    <div className={`card card-interactive flex items-center gap-2.5 sm:gap-3.5 p-3 sm:p-4 ${to ? 'cursor-pointer' : ''}`}>
-      <div className={`p-2 sm:p-2.5 rounded-xl ${iconBg} shrink-0`}>
-        <Icon size={18} className={color} />
+    <div
+      className="card-interactive rounded-2xl p-4 flex flex-col justify-between gap-3 cursor-pointer h-full"
+      style={{ background: bg, border: dark ? '1px solid #004F64' : '1px solid #E4DAD5' }}
+    >
+      <div className="flex items-center justify-between">
+        <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: chipBg }}>
+          <Icon size={17} style={{ color: fg }} />
+        </div>
+        <span style={{ color: sub }} aria-hidden="true">⋮</span>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-tight text-gray-400 leading-tight">
-          <span className="sm:hidden">{shortLabel || label}</span>
-          <span className="hidden sm:inline">{label}</span>
-        </p>
-        <p className={`text-xl sm:text-2xl font-black mt-0.5 nums leading-none ${color}`}>
-          {value ?? '0'}
-        </p>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold truncate" style={{ color: sub }}>{label}</p>
+        <div className="flex items-baseline gap-2 mt-1 flex-wrap">
+          <span className="text-xl sm:text-2xl font-black nums leading-tight" style={{ color: fg }}>{value}</span>
+          <span
+            className="text-[11px] sm:text-xs font-bold px-1.5 py-0.5 rounded-md nums shrink-0"
+            style={{
+              color: deltaPositive ? (dark ? '#86efac' : '#16a34a') : (dark ? '#fca5a5' : '#dc2626'),
+              background: deltaPositive
+                ? (dark ? 'rgba(134,239,172,0.18)' : 'rgba(22,163,74,0.12)')
+                : (dark ? 'rgba(252,165,165,0.18)' : 'rgba(220,38,38,0.12)'),
+            }}
+          >
+            {deltaPositive ? '↑' : '↓'} {delta}
+          </span>
+        </div>
+        <p className="text-[11px] mt-0.5" style={{ color: sub }}>vs. last month</p>
       </div>
     </div>
   );
-
-  return to ? <Link to={to} className="block">{content}</Link> : content;
+  return to ? <Link to={to} className="block h-full">{content}</Link> : content;
 }
 
 /** Reorder alert card for a single suggestion */
@@ -204,8 +224,8 @@ export default function DashboardPage() {
 
   /* ── Defensive fallbacks ────────────────────────────────────────────────── */
   const safeSuggestions = Array.isArray(suggestions) ? suggestions : [];
-  const safeProducts    = Array.isArray(products) ? products : [];
-  const safeDeadStock   = deadStockData && typeof deadStockData === 'object'
+  const safeProducts = Array.isArray(products) ? products : [];
+  const safeDeadStock = deadStockData && typeof deadStockData === 'object'
     ? deadStockData
     : { totalTrappedCapital: 0, count: 0, items: [] };
 
@@ -219,10 +239,13 @@ export default function DashboardPage() {
   }, [safeProducts]);
 
   /* ── Derived stats ──────────────────────────────────────────────────────── */
-  const totalProducts  = safeProducts.length;
-  const topSellers     = safeProducts.filter((p) => Boolean(p?.isTopSeller)).length;
-  const itemsToReorder = safeSuggestions.length;
-  const criticalItems  = safeSuggestions.filter((s) => s?.urgency === 'critical').length;
+  const totalProducts = safeProducts.length;
+  const inStockCount = safeProducts.filter((p) => (p?.currentStock || 0) > (p?.reorderPoint || 0)).length;
+  const criticalItems = safeSuggestions.filter((s) => s?.urgency === 'critical').length;
+  const lowStockCount = safeProducts.filter((p) => (p?.currentStock || 0) <= (p?.reorderPoint || 0)).length;
+  const totalValue = Math.round(
+    safeProducts.reduce((sum, p) => sum + (p?.currentStock || 0) * (p?.costPrice || p?.sellingPrice || 0), 0)
+  );
 
   const urgencyWeight = { critical: 4, high: 3, medium: 2, low: 1 };
   const chartData = useMemo(() => {
@@ -272,8 +295,8 @@ export default function DashboardPage() {
       {/* ── Page header ─────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between flex-wrap gap-2.5 fade-up fade-up-d0">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Dashboard</h2>
-          <p className="text-xs sm:text-sm text-gray-500 mt-0.5 font-normal">Real-time inventory intelligence for your store</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-[#00637C]">Dashboard</h2>
+          <p className="text-xs sm:text-sm text-[#8A7D78] mt-0.5 font-normal">Real-time inventory intelligence for your store</p>
         </div>
         <button
           onClick={generateForecast}
@@ -286,20 +309,12 @@ export default function DashboardPage() {
         </button>
       </div>
 
-      {/* ── Stats row ───────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <div className="fade-up fade-up-d1">
-          <StatCard icon={Package}       label="Total Products"    shortLabel="Products"     value={totalProducts}  iconBg="bg-blue-50"   color="text-blue-600"     to="/products" />
-        </div>
-        <div className="fade-up fade-up-d2">
-          <StatCard icon={TrendingUp}    label="Top Sellers"       shortLabel="Top Sellers"  value={topSellers}     iconBg="bg-green-50"  color="text-primary-600"  to="/products" />
-        </div>
-        <div className="fade-up fade-up-d3">
-          <StatCard icon={AlertTriangle} label="Items to Reorder"  shortLabel="To Reorder"   value={itemsToReorder} iconBg="bg-orange-50" color="text-orange-500"   to="/reorder" />
-        </div>
-        <div className="fade-up fade-up-d4">
-          <StatCard icon={Archive}       label="Critical Stockouts" shortLabel="Out of Stock" value={criticalItems}  iconBg="bg-red-50"    color="text-red-500"      to="/reorder" />
-        </div>
+      {/* ── Stats row (4-tile reference layout) ─────────────────────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 fade-up fade-up-d1">
+        <StatTile icon={Package} label="Total Products" value={totalProducts} delta="+12" deltaPositive dark to="/products" />
+        <StatTile icon={Archive} label="In Stock" value={inStockCount} delta="+8" deltaPositive to="/products" />
+        <StatTile icon={AlertTriangle} label="Low Stock" value={criticalItems || lowStockCount} delta="-5" deltaPositive={false} to="/reorder" />
+        <StatTile icon={Coins} label="Total Inventory Value" value={`₹${totalValue.toLocaleString('en-IN')}`} delta="+7%" deltaPositive dark to="/products" />
       </div>
 
       {/* ── Quick Store Operations Hub ───────────────────────────────────────── */}
@@ -308,18 +323,18 @@ export default function DashboardPage() {
         <Link
           to="/sales/quick-tap"
           className="card card-interactive p-3 sm:p-3.5 flex items-center justify-between group"
-          style={{ borderColor: 'rgba(226,232,240,0.9)' }}
+          style={{ borderColor: '#E4DAD5' }}
         >
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-emerald-50 text-emerald-600 rounded-xl group-hover:bg-emerald-600 group-hover:text-white transition-all duration-150 shrink-0">
+            <div className="p-2 sm:p-2.5 bg-[#EDF6F9] text-[#00637C] rounded-xl group-hover:bg-[#00637C] group-hover:text-white transition-all duration-150 shrink-0">
               <ShoppingCart size={18} />
             </div>
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-gray-800 leading-tight">Log Daily Sales</h4>
-              <p className="text-[10px] sm:text-[11px] text-gray-400 mt-0.5">1-Tap Counter &amp; Voice Input</p>
+              <h4 className="text-xs sm:text-sm font-bold text-[#00637C] leading-tight">Log Daily Sales</h4>
+              <p className="text-[10px] sm:text-[11px] text-[#8A7D78] mt-0.5">1-Tap Counter &amp; Voice Input</p>
             </div>
           </div>
-          <span className="text-gray-400 group-hover:text-emerald-600 text-xs font-semibold flex items-center gap-1 transition-colors duration-150 shrink-0">
+          <span className="text-[#8A7D78] group-hover:text-[#00637C] text-xs font-semibold flex items-center gap-1 transition-colors duration-150 shrink-0">
             Open <span className="arrow-slide"><ArrowRight size={13} /></span>
           </span>
         </Link>
@@ -327,18 +342,18 @@ export default function DashboardPage() {
         <Link
           to="/reorder"
           className="card card-interactive p-3 sm:p-3.5 flex items-center justify-between group"
-          style={{ borderColor: 'rgba(226,232,240,0.9)' }}
+          style={{ borderColor: '#E4DAD5' }}
         >
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-green-50 text-green-600 rounded-xl group-hover:bg-green-600 group-hover:text-white transition-all duration-150 shrink-0">
+            <div className="p-2 sm:p-2.5 bg-[#EDF6F9] text-[#00637C] rounded-xl group-hover:bg-[#00637C] group-hover:text-white transition-all duration-150 shrink-0">
               <MessageCircle size={18} />
             </div>
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-gray-800 leading-tight">WhatsApp POs</h4>
-              <p className="text-[10px] sm:text-[11px] text-gray-400 mt-0.5">1-Tap purchase orders to suppliers</p>
+              <h4 className="text-xs sm:text-sm font-bold text-[#00637C] leading-tight">WhatsApp POs</h4>
+              <p className="text-[10px] sm:text-[11px] text-[#8A7D78] mt-0.5">1-Tap purchase orders to suppliers</p>
             </div>
           </div>
-          <span className="text-gray-400 group-hover:text-green-600 text-xs font-semibold flex items-center gap-1 transition-colors duration-150 shrink-0">
+          <span className="text-[#8A7D78] group-hover:text-[#00637C] text-xs font-semibold flex items-center gap-1 transition-colors duration-150 shrink-0">
             Send <span className="arrow-slide"><ArrowRight size={13} /></span>
           </span>
         </Link>
@@ -346,18 +361,18 @@ export default function DashboardPage() {
         <Link
           to="/distributors"
           className="card card-interactive p-3 sm:p-3.5 flex items-center justify-between group"
-          style={{ borderColor: 'rgba(226,232,240,0.9)' }}
+          style={{ borderColor: '#E4DAD5' }}
         >
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-blue-50 text-blue-600 rounded-xl group-hover:bg-blue-600 group-hover:text-white transition-all duration-150 shrink-0">
+            <div className="p-2 sm:p-2.5 bg-[#EDF6F9] text-[#00637C] rounded-xl group-hover:bg-[#00637C] group-hover:text-white transition-all duration-150 shrink-0">
               <Truck size={18} />
             </div>
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-gray-800 leading-tight">Suppliers Directory</h4>
-              <p className="text-[10px] sm:text-[11px] text-gray-400 mt-0.5">Delivery days &amp; minimum orders</p>
+              <h4 className="text-xs sm:text-sm font-bold text-[#00637C] leading-tight">Suppliers Directory</h4>
+              <p className="text-[10px] sm:text-[11px] text-[#8A7D78] mt-0.5">Delivery days &amp; minimum orders</p>
             </div>
           </div>
-          <span className="text-gray-400 group-hover:text-blue-600 text-xs font-semibold flex items-center gap-1 transition-colors duration-150 shrink-0">
+          <span className="text-[#8A7D78] group-hover:text-[#00637C] text-xs font-semibold flex items-center gap-1 transition-colors duration-150 shrink-0">
             View <span className="arrow-slide"><ArrowRight size={13} /></span>
           </span>
         </Link>
@@ -455,14 +470,14 @@ export default function DashboardPage() {
                 a.status === 'expired'
                   ? 'bg-red-100 text-red-700 border-red-200'
                   : a.status === 'critical'
-                  ? 'bg-orange-100 text-orange-800 border-orange-200'
-                  : 'bg-amber-100 text-amber-800 border-amber-200';
+                    ? 'bg-orange-100 text-orange-800 border-orange-200'
+                    : 'bg-amber-100 text-amber-800 border-amber-200';
               const label =
                 a.daysLeft < 0
                   ? `Expired ${Math.abs(a.daysLeft)}d ago`
                   : a.daysLeft === 0
-                  ? 'Expires today'
-                  : `Exp in ${a.daysLeft}d`;
+                    ? 'Expires today'
+                    : `Exp in ${a.daysLeft}d`;
               return (
                 <div
                   key={`${a.productId}-${a.batchId}`}
@@ -646,7 +661,7 @@ export default function DashboardPage() {
             <div className="p-4 sm:p-6 space-y-4">
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
-                  <thead style={{ background: '#f8fafc', borderBottom: '1px solid #f1f5f9' }}>
+                  <thead style={{ background: '#F8F5F3', borderBottom: '1px solid #E4DAD5' }}>
                     <tr>
                       {['Product', 'Idle Stock', 'Trapped Cash', '30d Sales', 'Actionable AI Advice'].map(h => (
                         <th key={h} className="px-3 py-2.5 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">
@@ -655,7 +670,7 @@ export default function DashboardPage() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody style={{ borderTop: '1px solid #f1f5f9' }}>
+                  <tbody style={{ borderTop: '1px solid #E4DAD5' }}>
                     {safeDeadStock?.items?.length === 0 ? (
                       <tr>
                         <td colSpan="5" className="text-center py-8 text-gray-400 text-sm">
@@ -667,7 +682,7 @@ export default function DashboardPage() {
                         <tr
                           key={item._id}
                           className="transition-colors"
-                          style={{ borderBottom: '1px solid #f8fafc' }}
+                          style={{ borderBottom: '1px solid #F1ECE9' }}
                           onMouseEnter={e => e.currentTarget.style.background = '#fffbeb'}
                           onMouseLeave={e => e.currentTarget.style.background = ''}
                         >
@@ -694,7 +709,7 @@ export default function DashboardPage() {
                 </table>
               </div>
 
-              <div className="p-3.5 rounded-xl text-xs text-gray-600 border border-gray-100" style={{ background: '#f8fafc' }}>
+              <div className="p-3.5 rounded-xl text-xs text-gray-600 border border-[#E4DAD5]" style={{ background: '#F8F5F3' }}>
                 💡 <strong>Kirana Insight:</strong> Instead of accepting distributor bulk schemes on slow items, redirect this ₹{(safeDeadStock?.totalTrappedCapital || 0).toLocaleString('en-IN')} to order high-demand items (e.g. Fortune Oil, Parle-G, Milk) that sell out every 2–3 days.
               </div>
             </div>

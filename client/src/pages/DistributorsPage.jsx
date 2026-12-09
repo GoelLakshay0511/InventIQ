@@ -301,7 +301,7 @@ export default function DistributorsPage() {
                           background:
                             delayBuffer > 0.5
                               ? 'linear-gradient(135deg,#f97316,#ea580c)'
-                              : 'linear-gradient(135deg,#16a34a,#15803d)',
+                              : 'linear-gradient(135deg,#00637C,#004F64)',
                           color: '#fff',
                         }}
                       >

@@ -23,11 +23,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             duration: 3500,
             style: {
               borderRadius: '10px',
-              background: '#1f2937',
-              color: '#f9fafb',
+              background: '#004F64',
+              color: '#F3ECE9',
               fontSize: '0.9rem',
             },
-            success: { iconTheme: { primary: '#16a34a', secondary: '#f9fafb' } },
+            success: { iconTheme: { primary: '#3D95B2', secondary: '#F3ECE9' } },
           }}
         />
       </BrowserRouter>

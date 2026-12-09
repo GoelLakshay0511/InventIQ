@@ -13,20 +13,19 @@ import apiClient from '../api/client';
 import toast from 'react-hot-toast';
 
 const navItems = [
-  { to: '/dashboard',       label: 'Dashboard',   Icon: LayoutDashboard },
-  { to: '/sales/quick-tap', label: 'Daily Sales',  Icon: ShoppingCart },
-  { to: '/products',        label: 'Products',     Icon: Package },
-  { to: '/reorder',         label: 'Reorder',      Icon: RefreshCw },
-  { to: '/distributors',    label: 'Suppliers',    Icon: Truck },
-  { to: '/settings',        label: 'Settings',     Icon: Settings },
+  { to: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+  { to: '/sales/quick-tap', label: 'Daily Sales', Icon: ShoppingCart },
+  { to: '/products', label: 'Products', Icon: Package },
+  { to: '/reorder', label: 'Reorder', Icon: RefreshCw },
+  { to: '/distributors', label: 'Suppliers', Icon: Truck },
+  { to: '/settings', label: 'Settings', Icon: Settings },
 ];
 
-/** Shared active-link class factory for desktop sidebar */
 const linkClass = ({ isActive }) =>
-  `flex items-center gap-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
+  `flex items-center gap-3 py-2.5 px-3 rounded-xl text-sm font-medium transition-all duration-150 ${
     isActive
-      ? 'bg-primary-50 text-primary-700 font-semibold px-3 border-l-4 border-primary-600'
-      : 'text-gray-500 hover:bg-gray-50/80 hover:text-gray-800 px-3 border-l-4 border-transparent'
+      ? 'bg-white text-[#00637C] font-semibold shadow-sm'
+      : 'text-[#CCE4EC] hover:bg-white/10'
   }`;
 
 export default function AppLayout() {
@@ -46,29 +45,27 @@ export default function AppLayout() {
   };
 
   return (
-    <div className="flex min-h-screen w-full max-w-full overflow-x-hidden" style={{ backgroundColor: '#F6F8FA' }}>
+    <div className="flex min-h-screen w-full max-w-full overflow-x-hidden" style={{ backgroundColor: '#F3ECE9' }}>
 
       {/* ── Desktop sidebar ────────────────────────────────────────── */}
       <aside
-        className="hidden md:flex flex-col w-64 fixed inset-y-0 left-0 z-30 glass"
-        style={{ borderRight: '1px solid rgba(226,232,240,0.7)', backgroundColor: '#ffffff' }}
+        className="hidden md:flex flex-col w-64 fixed inset-y-0 left-0 z-30"
+        style={{ backgroundColor: '#00637C' }}
       >
-        {/* Logo */}
         <Link
           to="/landing"
-          className="block px-5 py-5 hover:bg-gray-50/50 transition-colors"
-          style={{ borderBottom: '1px solid rgba(226,232,240,0.6)' }}
+          className="block px-5 py-5 hover:bg-white/5 transition-colors"
+          style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}
         >
-          <h1 className="text-xl font-bold text-primary-600 tracking-tight">
+          <h1 className="text-xl font-bold tracking-tight" style={{ color: '#F3ECE9' }}>
             InventIQ 📦
           </h1>
           {user?.storeName && (
-            <p className="text-xs text-gray-400 mt-0.5 truncate font-medium">{user.storeName}</p>
+            <p className="text-xs mt-0.5 truncate font-medium" style={{ color: '#B8DCE6' }}>{user.storeName}</p>
           )}
         </Link>
 
-        {/* Navigation links */}
-        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto scroll-thin">
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto scroll-thin">
           {navItems.map(({ to, label, Icon }) => (
             <NavLink key={to} to={to} className={linkClass} end={to === '/dashboard'}>
               <Icon size={18} />
@@ -77,12 +74,13 @@ export default function AppLayout() {
           ))}
         </nav>
 
-        {/* Logout button pinned to bottom */}
-        <div className="px-3 pb-5 pt-3" style={{ borderTop: '1px solid rgba(226,232,240,0.6)' }}>
+        <div className="px-3 pb-5 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <button
             onClick={handleLogout}
-            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 transition-all duration-150"
-            style={{ minHeight: '44px' }}
+            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 cursor-pointer"
+            style={{ color: '#CCE4EC', minHeight: '44px' }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(236,103,69,0.14)'; e.currentTarget.style.color = '#EC6745'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#CCE4EC'; }}
           >
             <LogOut size={18} />
             <span>Logout</span>
@@ -91,19 +89,18 @@ export default function AppLayout() {
       </aside>
 
       {/* ── Main content area ───────────────────────────────────────── */}
-      <main className="flex-1 md:ml-64 pb-32 md:pb-8 w-full max-w-full overflow-x-hidden">
+      <main className="flex-1 md:ml-64 pb-32 md:pb-8 w-full max-w-full overflow-x-hidden" style={{ backgroundColor: '#F3ECE9' }}>
 
-        {/* Mobile top bar */}
         <header
-          className="md:hidden sticky top-0 z-20 glass px-4 py-2.5 flex items-center justify-between"
-          style={{ borderBottom: '1px solid rgba(226,232,240,0.7)', backgroundColor: 'rgba(255,255,255,0.95)' }}
+          className="md:hidden sticky top-0 z-20 px-4 py-2.5 flex items-center justify-between"
+          style={{ borderBottom: '1px solid rgba(0,99,124,0.12)', backgroundColor: 'rgba(243,236,233,0.95)', backdropFilter: 'blur(10px)' }}
         >
           <Link to="/landing" className="flex items-center gap-2">
             <span className="text-xl">📦</span>
             <div>
-              <h1 className="text-base font-bold text-primary-600 leading-tight">InventIQ</h1>
+              <h1 className="text-base font-bold leading-tight" style={{ color: '#00637C' }}>InventIQ</h1>
               {user?.storeName && (
-                <span className="text-[11px] text-gray-500 block truncate max-w-[130px]">
+                <span className="text-[11px] block truncate max-w-[130px]" style={{ color: '#8A7D78' }}>
                   {user.storeName}
                 </span>
               )}
@@ -115,7 +112,7 @@ export default function AppLayout() {
               to="/settings"
               className={({ isActive }) =>
                 `p-2 rounded-lg transition-colors ${
-                  isActive ? 'bg-primary-50 text-primary-600' : 'text-gray-500 hover:bg-gray-100'
+                  isActive ? 'bg-[#EDF6F9] text-[#00637C]' : 'text-[#8A7D78] hover:bg-[#EDF6F9]'
                 }`
               }
               aria-label="Settings"
@@ -125,7 +122,8 @@ export default function AppLayout() {
 
             <button
               onClick={handleLogout}
-              className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+              className="p-2 rounded-lg transition-colors"
+              style={{ color: '#A79C97' }}
               aria-label="Logout"
             >
               <LogOut size={19} />
@@ -133,23 +131,20 @@ export default function AppLayout() {
           </div>
         </header>
 
-        {/* Page content */}
         <div className="p-3 sm:p-4 md:p-6 max-w-7xl mx-auto w-full">
           <Outlet />
         </div>
       </main>
 
-      {/* ── Mobile bottom nav (Fixed & elevated above cards) ────────── */}
+      {/* ── Mobile bottom nav ────────────────────────────────────────── */}
       <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 w-full z-50 bg-white/95 backdrop-blur-md flex items-center justify-around px-1 pt-1.5 pb-2.5 sm:pb-3 border-t border-gray-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]"
+        className="md:hidden fixed bottom-0 left-0 right-0 w-full z-50 backdrop-blur-md flex items-center justify-around px-1 pt-1.5 pb-2.5 sm:pb-3"
         style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          width: '100%',
-          zIndex: 50,
+          position: 'fixed', bottom: 0, left: 0, right: 0, width: '100%', zIndex: 50,
           paddingBottom: 'max(10px, env(safe-area-inset-bottom, 10px))',
+          backgroundColor: 'rgba(243,236,233,0.97)',
+          borderTop: '1px solid rgba(0,99,124,0.12)',
+          boxShadow: '0 -4px 20px rgba(0,99,124,0.08)',
         }}
       >
         {navItems.map(({ to, label, Icon }) => (
@@ -157,18 +152,18 @@ export default function AppLayout() {
             key={to}
             to={to}
             end={to === '/dashboard'}
-            className={({ isActive }) =>
-              `flex-1 flex flex-col items-center justify-center py-1 transition-colors outline-none focus:outline-none focus-visible:outline-none active:bg-transparent select-none ${
-                isActive ? 'text-primary-600 font-bold' : 'text-gray-400 hover:text-gray-600 font-medium'
-              }`
-            }
+            className="flex-1 flex flex-col items-center justify-center py-1 transition-colors outline-none focus:outline-none focus-visible:outline-none active:bg-transparent select-none"
+            style={({ isActive }) => ({ color: isActive ? '#00637C' : '#A79C97' })}
           >
             {({ isActive }) => (
               <>
-                <div className={`p-1 rounded-xl transition-all ${isActive ? 'bg-primary-50 text-primary-600' : ''}`}>
+                <div
+                  className="p-1 rounded-xl transition-all"
+                  style={{ background: isActive ? '#EDF6F9' : 'transparent' }}
+                >
                   <Icon size={19} className="shrink-0" />
                 </div>
-                <span className="text-[10px] leading-tight mt-0.5 tracking-tight text-center truncate max-w-full">
+                <span className="text-[10px] leading-tight mt-0.5 tracking-tight text-center truncate max-w-full" style={{ fontWeight: isActive ? 700 : 500 }}>
                   {label}
                 </span>
               </>

@@ -5,13 +5,13 @@ import apiClient from '../api/client';
 import useAuthStore from '../store/authStore';
 
 const C = {
-  green50: '#f0fdf4', green100: '#dcfce7', green200: '#bbf7d0',
-  green400: '#4ade80', green500: '#22c55e', green600: '#16a34a',
-  green700: '#15803d', green900: '#14532d', green950: '#052e16',
-  gray100: '#f3f4f6', gray200: '#e5e7eb', gray300: '#d1d5db',
-  gray400: '#9ca3af', gray500: '#6b7280', gray600: '#4b5563',
-  gray700: '#374151', gray800: '#1f2937', gray900: '#111827',
-  red500: '#ef4444',
+  teal50: '#EDF6F9', teal100: '#D4EAF1', teal200: '#A4D2E0',
+  teal400: '#3D95B2', teal500: '#147C9B', teal600: '#00637C',
+  teal700: '#004F64', teal900: '#002935', teal950: '#001A22',
+  gray100: '#F1ECE9', gray200: '#E4DAD5', gray300: '#D7CBC5',
+  gray400: '#A79C97', gray500: '#8A7D78', gray600: '#6B5F5A',
+  gray700: '#4A413D', gray800: '#2F2A27', gray900: '#1E1A18',
+  accent: '#EC6745', accentDark: '#D4542F',
 };
 
 /* ── Input field ─────────────────────────────────────────────────────────── */
@@ -24,7 +24,7 @@ function InputField({ id, label, type = 'text', placeholder, inputMode, autoComp
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '.375rem' }}>
       <label htmlFor={id} style={{ fontSize: '.875rem', fontWeight: 600, color: C.gray700, letterSpacing: '.01em' }}>
-        {label}{required && <span style={{ color: C.red500, marginLeft: 2 }}>*</span>}
+        {label}{required && <span style={{ color: C.accent, marginLeft: 2 }}>*</span>}
       </label>
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
         {isPhone && (
@@ -46,10 +46,10 @@ function InputField({ id, label, type = 'text', placeholder, inputMode, autoComp
             width: '100%', padding: '.8125rem 1rem',
             paddingLeft: isPhone ? '4.8rem' : '1rem',
             paddingRight: isPwd ? '3rem' : '1rem',
-            border: `1.5px solid ${focused ? C.green500 : C.gray200}`,
+            border: `1.5px solid ${focused ? C.teal500 : C.gray200}`,
             borderRadius: '.75rem', fontSize: '.9375rem', color: C.gray900,
             background: focused ? '#fff' : C.gray100, outline: 'none',
-            boxShadow: focused ? `0 0 0 3px rgba(34,197,94,.12)` : 'none',
+            boxShadow: focused ? `0 0 0 3px rgba(0,99,124,.12)` : 'none',
             transition: 'all .2s', boxSizing: 'border-box',
           }}
         />
@@ -70,7 +70,7 @@ function StrengthBar({ password }) {
   if (!password) return null;
   const len = password.length;
   const score = len >= 10 ? 4 : len >= 8 ? 3 : len >= 6 ? 2 : len >= 3 ? 1 : 0;
-  const colors = ['', '#ef4444', '#f97316', C.green400, C.green600];
+  const colors = ['', '#ef4444', '#f97316', C.teal400, C.teal600];
   const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginTop: '-.25rem' }}>
@@ -90,15 +90,15 @@ function StepDots({ current, total }) {
       {Array.from({ length: total }, (_, i) => i + 1).map((s, i, arr) => (
         <div key={s} style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.375rem' }}>
-            <div style={{ width: 26, height: 26, borderRadius: '50%', background: current >= s ? C.green600 : C.gray200, color: current >= s ? '#fff' : C.gray500, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '.75rem', fontWeight: 700, transition: 'all .3s', flexShrink: 0 }}>
+            <div style={{ width: 26, height: 26, borderRadius: '50%', background: current >= s ? C.teal600 : C.gray200, color: current >= s ? '#fff' : C.gray500, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '.75rem', fontWeight: 700, transition: 'all .3s', flexShrink: 0 }}>
               {current > s ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg> : s}
             </div>
-            <span style={{ fontSize: '.8125rem', fontWeight: 600, color: current >= s ? C.green700 : C.gray400, transition: 'color .3s' }}>
+            <span style={{ fontSize: '.8125rem', fontWeight: 600, color: current >= s ? C.teal700 : C.gray400, transition: 'color .3s' }}>
               {labels[s - 1]}
             </span>
           </div>
           {i < arr.length - 1 && (
-            <div style={{ width: 24, height: 2, borderRadius: 2, background: current > s ? C.green400 : C.gray200, transition: 'background .3s', margin: '0 .1rem' }} />
+            <div style={{ width: 24, height: 2, borderRadius: 2, background: current > s ? C.teal400 : C.gray200, transition: 'background .3s', margin: '0 .1rem' }} />
           )}
         </div>
       ))}
@@ -159,10 +159,10 @@ function OtpInput({ value, onChange }) {
             onPaste={handlePaste}
             style={{
               width: 48, height: 56, textAlign: 'center', fontSize: '1.5rem', fontWeight: 700,
-              border: `2px solid ${filled ? C.green500 : C.gray200}`,
+              border: `2px solid ${filled ? C.teal500 : C.gray200}`,
               borderRadius: '.75rem', outline: 'none', color: C.gray900,
-              background: filled ? C.green50 : C.gray100,
-              boxShadow: filled ? `0 0 0 3px rgba(34,197,94,.10)` : 'none',
+              background: filled ? C.teal50 : C.gray100,
+              boxShadow: filled ? `0 0 0 3px rgba(0,99,124,.10)` : 'none',
               transition: 'all .18s', caretColor: 'transparent', boxSizing: 'border-box',
             }}
           />
@@ -189,18 +189,16 @@ function useCountdown(seconds) {
 /* ── Summary pill ─────────────────────────────────────────────────────────── */
 function StorePill({ form, onEdit }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', background: C.green50, border: `1px solid ${C.green200}`, borderRadius: '.875rem', padding: '.75rem 1rem' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', background: C.teal50, border: `1px solid ${C.teal200}`, borderRadius: '.875rem', padding: '.75rem 1rem' }}>
       <span style={{ fontSize: '1.25rem' }}>🏪</span>
       <div>
         <div style={{ fontWeight: 600, fontSize: '.875rem', color: C.gray800 }}>{form.storeName || 'Your Store'}</div>
         <div style={{ fontSize: '.75rem', color: C.gray500 }}>{form.phone} · {form.email}</div>
       </div>
-      <button type="button" onClick={onEdit} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: C.green600, fontSize: '.8125rem', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Edit</button>
+      <button type="button" onClick={onEdit} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: C.teal600, fontSize: '.8125rem', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Edit</button>
     </div>
   );
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
 
 const initialForm = { name: '', storeName: '', phone: '', email: '', pincode: '', password: '', confirmPassword: '' };
 
@@ -225,7 +223,6 @@ export default function RegisterPage() {
     }
   };
 
-  /* ── Step 1: validate store info ─────────────────────────────────────────── */
   const handleStep1 = (e) => {
     e.preventDefault();
     if (!form.name.trim()) { toast.error('Please enter your full name.'); return; }
@@ -237,7 +234,6 @@ export default function RegisterPage() {
     setStep(2);
   };
 
-  /* ── Step 2: validate password, send OTP ─────────────────────────────────── */
   const handleStep2 = async (e) => {
     e.preventDefault();
     if (form.password !== form.confirmPassword) { toast.error('Passwords do not match.'); return; }
@@ -261,7 +257,6 @@ export default function RegisterPage() {
     }
   };
 
-  /* ── Resend OTP ──────────────────────────────────────────────────────────── */
   const handleResend = async () => {
     if (countdown > 0) return;
     setLoading(true);
@@ -282,7 +277,6 @@ export default function RegisterPage() {
     }
   };
 
-  /* ── Step 3: verify OTP and create account ───────────────────────────────── */
   const handleVerify = async (e) => {
     e.preventDefault();
     if (otp.length < 6) { toast.error('Please enter the full 6-digit code.'); return; }
@@ -312,7 +306,6 @@ export default function RegisterPage() {
     }
   };
 
-  /* ── Render ───────────────────────────────────────────────────────────────── */
   return (
     <>
       <style>{`
@@ -323,11 +316,11 @@ export default function RegisterPage() {
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.6; } }
         .iq-reg-card { animation: fadeUp .5s ease both; }
-        .iq-submit:hover:not(:disabled) { background: ${C.green700} !important; box-shadow: 0 8px 24px rgba(22,163,74,.45) !important; transform: translateY(-1px); }
+        .iq-submit:hover:not(:disabled) { background: ${C.accentDark} !important; box-shadow: 0 8px 24px rgba(236,103,69,.45) !important; transform: translateY(-1px); }
         .iq-submit:active:not(:disabled) { transform: translateY(0) !important; }
         .iq-submit:disabled { opacity:.65; cursor:not-allowed; }
-        .iq-link:hover { color: ${C.green700} !important; text-decoration: underline; }
-        .iq-ghost:hover { background: ${C.green50} !important; border-color: ${C.green500} !important; }
+        .iq-link:hover { color: ${C.teal700} !important; text-decoration: underline; }
+        .iq-ghost:hover { background: ${C.teal50} !important; border-color: ${C.teal500} !important; }
         .iq-back-btn:hover { background: ${C.gray200} !important; }
         .iq-resend:hover:not(:disabled) { text-decoration: underline; }
         .iq-resend:disabled { opacity:.5; cursor:not-allowed; }
@@ -335,38 +328,31 @@ export default function RegisterPage() {
 
       <div style={{
         minHeight: '100vh',
-        background: `radial-gradient(ellipse 80% 60% at 50% -10%, ${C.green950}cc 0%, ${C.green900}88 40%, transparent 70%), ${C.gray100}`,
+        background: `radial-gradient(ellipse 80% 60% at 50% -10%, ${C.teal950}cc 0%, ${C.teal900}88 40%, transparent 70%), ${C.gray100}`,
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         padding: '2rem 1rem', position: 'relative', overflow: 'hidden',
       }}>
-        {/* Grid pattern */}
         <div style={{ position: 'absolute', inset: 0, backgroundImage: `linear-gradient(${C.gray200} 1px, transparent 1px), linear-gradient(90deg, ${C.gray200} 1px, transparent 1px)`, backgroundSize: '40px 40px', opacity: .5 }} />
-        {/* Top glow */}
-        <div style={{ position: 'absolute', width: 600, height: 600, borderRadius: '50%', background: `radial-gradient(circle, ${C.green600}22 0%, transparent 70%)`, top: -200, left: '50%', transform: 'translateX(-50%)' }} />
+        <div style={{ position: 'absolute', width: 600, height: 600, borderRadius: '50%', background: `radial-gradient(circle, ${C.teal600}22 0%, transparent 70%)`, top: -200, left: '50%', transform: 'translateX(-50%)' }} />
 
-        {/* Card */}
-        <div className="iq-reg-card" style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 500, background: '#fff', borderRadius: '1.5rem', boxShadow: '0 4px 6px -1px rgba(0,0,0,.07), 0 24px 48px -12px rgba(0,0,0,.18)', border: `1px solid ${C.gray200}`, overflow: 'hidden' }}>
+        <div className="iq-reg-card" style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 500, background: '#fff', borderRadius: '1.5rem', boxShadow: '0 4px 6px -1px rgba(0,99,124,.07), 0 24px 48px -12px rgba(0,99,124,.18)', border: `1px solid ${C.gray200}`, overflow: 'hidden' }}>
 
-          {/* Accent bar */}
-          <div style={{ height: 4, background: `linear-gradient(90deg, ${C.green600}, ${C.green400}, #34d399)` }} />
+          <div style={{ height: 4, background: `linear-gradient(90deg, ${C.accent}, ${C.accentDark}, ${C.teal600})` }} />
 
           <div style={{ padding: '2.5rem 2.5rem 2rem' }}>
 
-            {/* Brand */}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '1.5rem' }}>
               <img
                 src="/icon.svg"
                 alt="InventIQ"
-                style={{ width: 56, height: 56, borderRadius: 16, marginBottom: '1rem', boxShadow: `0 8px 24px rgba(22,163,74,.35)`, display: 'block' }}
+                style={{ width: 56, height: 56, borderRadius: 16, marginBottom: '1rem', boxShadow: `0 8px 24px rgba(0,99,124,.35)`, display: 'block' }}
               />
               <h1 style={{ fontFamily: "'Plus Jakarta Sans',sans-serif", fontSize: '1.625rem', fontWeight: 800, color: C.gray900, letterSpacing: '-.02em', marginBottom: '.25rem' }}>Create your account</h1>
               <p style={{ color: C.gray500, fontSize: '.875rem', textAlign: 'center' }}>Register your kirana store on InventIQ — free, forever.</p>
             </div>
 
-            {/* Step indicator */}
             <StepDots current={step} total={3} />
 
-            {/* ── Step 1: Store info + contact ────────────────────────────────── */}
             {step === 1 && (
               <form onSubmit={handleStep1} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
@@ -379,14 +365,13 @@ export default function RegisterPage() {
                   hint="A verification code will be sent to this email." />
 
                 <button type="submit" className="iq-submit"
-                  style={{ width: '100%', background: C.green600, color: '#fff', fontWeight: 700, fontSize: '1rem', padding: '.9rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer', marginTop: '.25rem', boxShadow: `0 4px 16px rgba(22,163,74,.35)`, transition: 'all .2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem' }}>
+                  style={{ width: '100%', background: C.accent, color: '#fff', fontWeight: 700, fontSize: '1rem', padding: '.9rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer', marginTop: '.25rem', boxShadow: `0 4px 16px rgba(236,103,69,.35)`, transition: 'all .2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem' }}>
                   Continue
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m0 0l-7-7m7 7l-7 7" /></svg>
                 </button>
               </form>
             )}
 
-            {/* ── Step 2: Password ──────────────────────────────────────────── */}
             {step === 2 && (
               <form onSubmit={handleStep2} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
                 <StorePill form={form} onEdit={() => setStep(1)} />
@@ -397,7 +382,7 @@ export default function RegisterPage() {
                 <InputField id="confirmPassword" label="Confirm password" type="password" autoComplete="new-password" placeholder="Re-enter your password" value={form.confirmPassword} onChange={handleChange} />
 
                 {form.confirmPassword.length > 0 && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '.375rem', fontSize: '.8125rem', fontWeight: 500, color: form.password === form.confirmPassword ? C.green600 : C.red500 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '.375rem', fontSize: '.8125rem', fontWeight: 500, color: form.password === form.confirmPassword ? C.teal600 : '#ef4444' }}>
                     {form.password === form.confirmPassword
                       ? <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>Passwords match</>
                       : <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>Passwords don't match</>
@@ -405,7 +390,6 @@ export default function RegisterPage() {
                   </div>
                 )}
 
-                {/* Info banner */}
                 <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '.75rem', padding: '.875rem 1rem', fontSize: '.8125rem', color: '#1e40af', display: 'flex', gap: '.5rem' }}>
                   <span>📧</span>
                   <span>Clicking <strong>"Send Verification Code"</strong> will email a 6-digit OTP to <strong>{form.email}</strong></span>
@@ -418,7 +402,7 @@ export default function RegisterPage() {
                     Back
                   </button>
                   <button type="submit" disabled={loading} className="iq-submit"
-                    style={{ flex: 1, background: C.green600, color: '#fff', fontWeight: 700, fontSize: '.9375rem', padding: '.875rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer', boxShadow: `0 4px 16px rgba(22,163,74,.35)`, transition: 'all .2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem' }}>
+                    style={{ flex: 1, background: C.accent, color: '#fff', fontWeight: 700, fontSize: '.9375rem', padding: '.875rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer', boxShadow: `0 4px 16px rgba(236,103,69,.35)`, transition: 'all .2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem' }}>
                     {loading
                       ? <><svg style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 12a9 9 0 11-6.219-8.56" /></svg>Sending…</>
                       : <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>Send Verification Code</>
@@ -428,13 +412,11 @@ export default function RegisterPage() {
               </form>
             )}
 
-            {/* ── Step 3: OTP verification ──────────────────────────────────── */}
             {step === 3 && (
               <form onSubmit={handleVerify} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
 
-                {/* Email badge */}
                 <div style={{ textAlign: 'center' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '.5rem', background: C.green50, border: `1px solid ${C.green200}`, borderRadius: '2rem', padding: '.5rem 1rem', fontSize: '.875rem', color: C.green700, fontWeight: 600, marginBottom: '.5rem' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '.5rem', background: C.teal50, border: `1px solid ${C.teal200}`, borderRadius: '2rem', padding: '.5rem 1rem', fontSize: '.875rem', color: C.teal700, fontWeight: 600, marginBottom: '.5rem' }}>
                     <span>📧</span>
                     <span>{form.email}</span>
                   </div>
@@ -444,22 +426,19 @@ export default function RegisterPage() {
                   </p>
                 </div>
 
-                {/* OTP input */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '.875rem' }}>
                   <label style={{ textAlign: 'center', fontSize: '.875rem', fontWeight: 600, color: C.gray700 }}>Enter verification code</label>
                   <OtpInput value={otp} onChange={setOtp} />
                 </div>
 
-                {/* Resend */}
                 <div style={{ textAlign: 'center', fontSize: '.8125rem', color: C.gray500 }}>
                   Didn't receive it?{' '}
                   <button type="button" disabled={countdown > 0 || loading} onClick={handleResend} className="iq-resend"
-                    style={{ background: 'none', border: 'none', color: countdown > 0 ? C.gray400 : C.green600, fontWeight: 600, cursor: countdown > 0 ? 'not-allowed' : 'pointer', padding: 0, fontSize: '.8125rem', transition: 'color .2s' }}>
+                    style={{ background: 'none', border: 'none', color: countdown > 0 ? C.gray400 : C.teal600, fontWeight: 600, cursor: countdown > 0 ? 'not-allowed' : 'pointer', padding: 0, fontSize: '.8125rem', transition: 'color .2s' }}>
                     {countdown > 0 ? `Resend in ${countdown}s` : 'Resend code'}
                   </button>
                 </div>
 
-                {/* Change email */}
                 <div style={{ textAlign: 'center' }}>
                   <button type="button" onClick={() => { setStep(1); setOtp(''); }}
                     style={{ background: 'none', border: 'none', color: C.gray500, fontSize: '.8125rem', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>
@@ -467,16 +446,14 @@ export default function RegisterPage() {
                   </button>
                 </div>
 
-                {/* Dev hint (only shown in local development) */}
                 {import.meta.env.DEV && (
                   <div style={{ background: '#fefce8', border: '1px solid #fde68a', borderRadius: '.75rem', padding: '.75rem 1rem', fontSize: '.8rem', color: '#78350f' }}>
                     <strong>💡 Development mode:</strong> If no email arrives, check your <strong>server terminal</strong> — the OTP is printed there.
                   </div>
                 )}
 
-                {/* Verify button */}
                 <button type="submit" disabled={loading || otp.length < 6} className="iq-submit"
-                  style={{ width: '100%', background: C.green600, color: '#fff', fontWeight: 700, fontSize: '1rem', padding: '.9rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer', boxShadow: `0 4px 16px rgba(22,163,74,.35)`, transition: 'all .2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem' }}>
+                  style={{ width: '100%', background: C.accent, color: '#fff', fontWeight: 700, fontSize: '1rem', padding: '.9rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer', boxShadow: `0 4px 16px rgba(236,103,69,.35)`, transition: 'all .2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem' }}>
                   {loading
                     ? <><svg style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 12a9 9 0 11-6.219-8.56" /></svg>Verifying…</>
                     : <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>Verify &amp; Create Account</>
@@ -485,18 +462,16 @@ export default function RegisterPage() {
               </form>
             )}
 
-            {/* Sign-in link */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '.875rem', margin: '1.5rem 0 0' }}>
               <div style={{ flex: 1, height: 1, background: C.gray200 }} />
               <span style={{ fontSize: '.8125rem', color: C.gray400, whiteSpace: 'nowrap' }}>
                 Already registered?{' '}
-                <Link to="/login" className="iq-link" style={{ color: C.green600, fontWeight: 600, textDecoration: 'none', transition: 'color .2s' }}>Sign in</Link>
+                <Link to="/login" className="iq-link" style={{ color: C.teal600, fontWeight: 600, textDecoration: 'none', transition: 'color .2s' }}>Sign in</Link>
               </span>
               <div style={{ flex: 1, height: 1, background: C.gray200 }} />
             </div>
           </div>
 
-          {/* Footer bar */}
           <div style={{ background: C.gray100, borderTop: `1px solid ${C.gray200}`, padding: '1rem 2.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.5rem' }}>
             <Link to="/" className="iq-link" style={{ fontSize: '.8125rem', color: C.gray500, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '.375rem', transition: 'color .2s' }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m0 0l7 7m-7-7l7-7" /></svg>

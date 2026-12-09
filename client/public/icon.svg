@@ -1,5 +1,48 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="128" fill="#16a34a"/>
-  <text x="50%" y="54%" font-size="220" text-anchor="middle" dominant-baseline="central">📦</text>
-  <text x="50%" y="84%" font-size="52" font-family="system-ui, -apple-system, sans-serif" font-weight="900" fill="#ffffff" letter-spacing="4" text-anchor="middle">INVENTIQ</text>
+  <defs>
+    <linearGradient id="boxTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E4BA91"/>
+      <stop offset="100%" stop-color="#CE986B"/>
+    </linearGradient>
+    <linearGradient id="boxLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C68E64"/>
+      <stop offset="100%" stop-color="#A86E46"/>
+    </linearGradient>
+    <linearGradient id="boxRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#DCA87C"/>
+      <stop offset="100%" stop-color="#B0774E"/>
+    </linearGradient>
+    <clipPath id="boxClip">
+      <path d="M247.3 143 Q256 138 264.7 143 L351.3 193 Q360 198 360 208 L360 310 Q360 320 351.3 325 L264.7 375 Q256 380 247.3 375 L160.7 325 Q152 320 152 310 L152 208 Q152 198 160.7 193 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Brand Crystal Teal rounded square background -->
+  <rect width="512" height="512" rx="128" fill="#00637C"/>
+
+  <!-- Classic cardboard parcel box matching the green reference icon -->
+  <g clip-path="url(#boxClip)">
+    <!-- Top cardboard face -->
+    <path d="M256 138 L360 198 L256 258 L152 198 Z" fill="url(#boxTop)"/>
+
+    <!-- Left cardboard face -->
+    <path d="M152 198 L256 258 L256 380 L152 320 Z" fill="url(#boxLeft)"/>
+
+    <!-- Right cardboard face -->
+    <path d="M256 258 L360 198 L360 320 L256 380 Z" fill="url(#boxRight)"/>
+
+    <!-- Packing tape across top face and folding onto front-left face -->
+    <path d="M292.4 159 L323.6 177 L219.6 237 L188.4 219 Z" fill="#7D543F"/>
+    <path d="M188.4 219 L219.6 237 L219.6 279 L188.4 261 Z" fill="#926956"/>
+
+    <!-- Subtle face creases for crisp 3D depth -->
+    <path d="M152 198 L256 258 L360 198" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2.5"/>
+    <path d="M256 258 L256 380" fill="none" stroke="rgba(90,50,25,0.18)" stroke-width="2.5"/>
+
+    <!-- Shipping label sticker on front-left face -->
+    <path d="M214 316 L242 332 Q245 333.7 245 337.2 L245 356 Q245 359 242 357.3 L214 341.3 Q211 339.6 211 336.1 L211 317.3 Q211 314.3 214 316 Z" fill="#E3DCE6"/>
+  </g>
+
+  <!-- Brand wordmark -->
+  <text x="50%" y="85%" font-size="54" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" fill="#ffffff" letter-spacing="4" text-anchor="middle">INVENTIQ</text>
 </svg>
