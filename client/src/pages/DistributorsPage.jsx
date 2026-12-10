@@ -336,7 +336,8 @@ export default function DistributorsPage() {
                   <div className="space-y-2 pt-1 border-t border-gray-100">
                     <div className="flex items-center justify-between gap-1 flex-wrap">
                       <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1">
-                        <Activity size={12} className="text-primary-600" /> Lead Time AI
+                        {/* <Activity size={12} className="text-primary-600" /> */}
+                        Lead Time AI
                       </span>
                       <span
                         className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full border flex items-center gap-1.5 shrink-0 ${statusBadge.bg}`}
@@ -358,9 +359,8 @@ export default function DistributorsPage() {
                       <div>
                         <span className="text-[10px] text-gray-400 block font-semibold uppercase">Actual (AI)</span>
                         <span
-                          className={`font-bold flex items-center gap-1 ${
-                            delayBuffer > 0.5 ? 'text-red-600' : 'text-emerald-700'
-                          }`}
+                          className={`font-bold flex items-center gap-1 ${delayBuffer > 0.5 ? 'text-red-600' : 'text-emerald-700'
+                            }`}
                         >
                           {actualDays}d
                           {delayBuffer > 0.5 && (
@@ -438,17 +438,15 @@ export default function DistributorsPage() {
                 <span className="text-[10px] text-gray-400 font-medium">Wholesale SLA</span>
               </div>
               <div
-                className={`p-3 rounded-xl border ${
-                  (scorecardDistributor.delayBufferDays || 0) > 0.5
+                className={`p-3 rounded-xl border ${(scorecardDistributor.delayBufferDays || 0) > 0.5
                     ? 'bg-red-50/80 border-red-200'
                     : 'bg-emerald-50/80 border-emerald-200'
-                }`}
+                  }`}
               >
                 <span className="text-[10px] text-gray-500 font-bold block uppercase tracking-wider">Actual Turnaround</span>
                 <span
-                  className={`text-base sm:text-lg font-bold mt-0.5 block ${
-                    (scorecardDistributor.delayBufferDays || 0) > 0.5 ? 'text-red-700' : 'text-emerald-700'
-                  }`}
+                  className={`text-base sm:text-lg font-bold mt-0.5 block ${(scorecardDistributor.delayBufferDays || 0) > 0.5 ? 'text-red-700' : 'text-emerald-700'
+                    }`}
                 >
                   {scorecardDistributor.effectiveLeadTime || scorecardDistributor.deliveryDays || 2}d
                 </span>
@@ -465,11 +463,10 @@ export default function DistributorsPage() {
 
             {/* AI Explanation Banner */}
             <div
-              className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
-                (scorecardDistributor.delayBufferDays || 0) > 0.5
+              className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${(scorecardDistributor.delayBufferDays || 0) > 0.5
                   ? 'bg-amber-50/90 border-amber-200 text-amber-950'
                   : 'bg-emerald-50/90 border-emerald-200 text-emerald-950'
-              }`}
+                }`}
             >
               <Sparkles
                 size={16}
@@ -512,11 +509,10 @@ export default function DistributorsPage() {
                       key={d}
                       type="button"
                       onClick={() => setLogTurnaround(d)}
-                      className={`py-1.5 text-xs font-bold rounded-lg border transition-all ${
-                        logTurnaround === d
+                      className={`py-1.5 text-xs font-bold rounded-lg border transition-all ${logTurnaround === d
                           ? 'bg-primary-600 text-white border-primary-600 shadow-xs'
                           : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'
-                      }`}
+                        }`}
                     >
                       {d} {d === 1 ? 'day' : 'days'}
                     </button>
@@ -574,9 +570,8 @@ export default function DistributorsPage() {
                         <div className="flex items-center gap-1.5">
                           <span className="font-bold text-gray-800">{h.turnaroundDays} days delivery</span>
                           <span
-                            className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
-                              h.onTime ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
-                            }`}
+                            className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${h.onTime ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
+                              }`}
                           >
                             {h.onTime ? 'On Time' : `+${(h.turnaroundDays - (h.promisedDays || 2)).toFixed(1)}d Late`}
                           </span>
