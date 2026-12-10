@@ -8,9 +8,7 @@ import toast from 'react-hot-toast';
 import apiClient from '../api/client';
 import {
   RefreshCw,
-  Package,
   AlertTriangle,
-  TrendingUp,
   Archive,
   Coins,
   X,
@@ -20,50 +18,48 @@ import {
   Truck,
   ArrowRight,
   Clock,
+  Wallet,
+  Package,
 } from 'lucide-react';
+import StatCard from '../components/ui/StatCard';
+import Badge from '../components/ui/Badge';
 
-/* ── Urgency colour maps (module-level constants — stable references) ────── */
-const urgencyColors = {
-  critical: { bg: 'bg-red-50',    border: 'border-red-200',    badge: 'bg-red-100 text-red-700',       bar: '#ef4444', left: '#ef4444' },
-  high:     { bg: 'bg-orange-50', border: 'border-orange-200', badge: 'bg-orange-100 text-orange-700',  bar: '#f97316', left: '#f97316' },
-  medium:   { bg: 'bg-yellow-50', border: 'border-yellow-200', badge: 'bg-yellow-100 text-yellow-700',  bar: '#eab308', left: '#eab308' },
-  low:      { bg: 'bg-[#EDF6F9]',  border: 'border-[#A4D2E0]',  badge: 'bg-[#D4EAF1] text-[#004F64]',    bar: '#147C9B', left: '#147C9B' },
+/* ── Urgency styles (module-level constants — stable references) ─────────── */
+const urgencyStyles = {
+  critical: { row: 'bg-red-50/60 border-red-200', bar: '#DC2626', tone: 'critical' },
+  high: { row: 'bg-amber-50/60 border-amber-200', bar: '#D97706', tone: 'high' },
+  medium: { row: 'bg-amber-50/30 border-amber-100', bar: '#F59E0B', tone: 'medium' },
+  low: { row: 'bg-slate-50 border-slate-200', bar: '#10B981', tone: 'low' },
 };
+
+const urgencyWeight = { critical: 4, high: 3, medium: 2, low: 1 };
 
 /* ── Skeleton loader — matches dashboard structure ───────────────────────── */
 function DashboardSkeleton() {
   return (
-    <div className="space-y-6">
-      {/* header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
+    <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-2">
-          <div className="skeleton h-7 w-32" />
-          <div className="skeleton h-4 w-56" />
+          <div className="skeleton h-7 w-40" />
+          <div className="skeleton h-4 w-64" />
         </div>
-        <div className="skeleton h-10 w-44 rounded-xl" />
+        <div className="skeleton h-11 w-44 rounded-xl" />
       </div>
-      {/* stat tiles */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[0, 1, 2, 3].map(i => (
-          <div key={i} className="card space-y-3 p-4">
-            <div className="flex items-center justify-between">
-              <div className="skeleton w-9 h-9 rounded-xl" />
-              <div className="skeleton h-4 w-2" />
-            </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="card space-y-4 p-4">
+            <div className="skeleton h-9 w-9 rounded-lg" />
             <div className="space-y-2">
               <div className="skeleton h-3 w-24" />
               <div className="skeleton h-7 w-16" />
-              <div className="skeleton h-3 w-20" />
             </div>
           </div>
         ))}
       </div>
-      {/* quick actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {[0, 1, 2].map(i => <div key={i} className="card skeleton h-16" />)}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {[0, 1, 2].map((i) => <div key={i} className="card skeleton h-16" />)}
       </div>
-      {/* chart + alerts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="card skeleton h-72" />
         <div className="card skeleton h-72" />
       </div>
@@ -71,50 +67,9 @@ function DashboardSkeleton() {
   );
 }
 
-/** 4-tile KPI card matching Crystal Teal hero + warm-light reference style */
-function StatTile({ icon: Icon, label, value, delta, deltaPositive, dark, to }) {
-  const bg     = dark ? '#00637C' : '#FFFFFF';
-  const fg     = dark ? '#F3ECE9' : '#00637C';
-  const sub    = dark ? '#B8DCE6' : '#8A7D78';
-  const chipBg = dark ? 'rgba(255,255,255,0.14)' : '#EDF6F9';
-
-  const content = (
-    <div
-      className="card-interactive rounded-2xl p-4 flex flex-col justify-between gap-3 cursor-pointer h-full"
-      style={{ background: bg, border: dark ? '1px solid #004F64' : '1px solid #E4DAD5' }}
-    >
-      <div className="flex items-center justify-between">
-        <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: chipBg }}>
-          <Icon size={17} style={{ color: fg }} />
-        </div>
-        <span style={{ color: sub }} aria-hidden="true">⋮</span>
-      </div>
-      <div className="min-w-0">
-        <p className="text-xs font-semibold truncate" style={{ color: sub }}>{label}</p>
-        <div className="flex items-baseline gap-2 mt-1 flex-wrap">
-          <span className="text-xl sm:text-2xl font-black nums leading-tight" style={{ color: fg }}>{value}</span>
-          <span
-            className="text-[11px] sm:text-xs font-bold px-1.5 py-0.5 rounded-md nums shrink-0"
-            style={{
-              color: deltaPositive ? (dark ? '#86efac' : '#16a34a') : (dark ? '#fca5a5' : '#dc2626'),
-              background: deltaPositive
-                ? (dark ? 'rgba(134,239,172,0.18)' : 'rgba(22,163,74,0.12)')
-                : (dark ? 'rgba(252,165,165,0.18)' : 'rgba(220,38,38,0.12)'),
-            }}
-          >
-            {deltaPositive ? '↑' : '↓'} {delta}
-          </span>
-        </div>
-        <p className="text-[11px] mt-0.5" style={{ color: sub }}>vs. last month</p>
-      </div>
-    </div>
-  );
-  return to ? <Link to={to} className="block h-full">{content}</Link> : content;
-}
-
-/** Reorder alert card for a single suggestion */
-function ReorderAlertCard({ item, productMap }) {
-  const c = urgencyColors[item.urgency] ?? urgencyColors.low;
+/** Reorder alert row for a single suggestion */
+function ReorderAlertRow({ item, productMap }) {
+  const style = urgencyStyles[item.urgency] ?? urgencyStyles.low;
   const pid = item.productId?._id || item.productId || item._id;
   const p = productMap[pid] || {};
   const reorderPt = item.reorderPoint ?? p.reorderPoint ?? 0;
@@ -122,25 +77,20 @@ function ReorderAlertCard({ item, productMap }) {
   const unit = item.unit || p.unit || 'units';
 
   return (
-    <div
-      className={`rounded-xl border border-l-4 p-3 ${c.bg} ${c.border} transition-all duration-150 hover:shadow-sm`}
-      style={{ borderLeftColor: c.left }}
-    >
+    <div className={`rounded-lg border border-l-4 p-3 ${style.row}`} style={{ borderLeftColor: style.bar }}>
       <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-gray-800 text-sm truncate" title={name}>
+        <span className="truncate text-sm font-semibold text-slate-900" title={name}>
           {name}
         </span>
-        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider shrink-0 ${c.badge}`}>
-          {item.urgency}
-        </span>
+        <Badge tone={style.tone}>{item.urgency}</Badge>
       </div>
-      <div className="flex items-center justify-between mt-1.5 text-xs text-gray-500">
-        <p>
-          Stock: <strong className="text-gray-800 nums">{item.currentStock}</strong> {unit}
-          {' · '}Reorder at: <strong className="text-gray-800 nums">{reorderPt}</strong>
+      <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-slate-500">
+        <p className="nums min-w-0 truncate">
+          Stock <strong className="text-slate-900">{item.currentStock}</strong> {unit}
+          {' · '}Reorder at <strong className="text-slate-900">{reorderPt}</strong>
         </p>
         {item.suggestedOrderQty && (
-          <span className="text-[11px] font-bold text-primary-700 bg-white/80 px-2 py-0.5 rounded-lg border border-primary-200 nums shrink-0 ml-2">
+          <span className="nums shrink-0 rounded-md border border-emerald-200 bg-white px-2 py-0.5 text-[11px] font-bold text-emerald-700">
             Order +{item.suggestedOrderQty}
           </span>
         )}
@@ -201,6 +151,15 @@ export default function DashboardPage() {
     },
   });
 
+  const { data: distributors = [] } = useQuery({
+    queryKey: ['distributors'],
+    queryFn: async () => {
+      const res = await apiClient.get('/distributors');
+      const payload = res.data?.data || res.data;
+      return payload?.distributors || (Array.isArray(payload) ? payload : []);
+    },
+  });
+
   const { data: deadStockData } = useQuery({
     queryKey: ['dead-stock'],
     queryFn: async () => {
@@ -225,6 +184,7 @@ export default function DashboardPage() {
   /* ── Defensive fallbacks ────────────────────────────────────────────────── */
   const safeSuggestions = Array.isArray(suggestions) ? suggestions : [];
   const safeProducts = Array.isArray(products) ? products : [];
+  const safeDistributors = Array.isArray(distributors) ? distributors : [];
   const safeDeadStock = deadStockData && typeof deadStockData === 'object'
     ? deadStockData
     : { totalTrappedCapital: 0, count: 0, items: [] };
@@ -239,15 +199,11 @@ export default function DashboardPage() {
   }, [safeProducts]);
 
   /* ── Derived stats ──────────────────────────────────────────────────────── */
-  const totalProducts = safeProducts.length;
-  const inStockCount = safeProducts.filter((p) => (p?.currentStock || 0) > (p?.reorderPoint || 0)).length;
   const criticalItems = safeSuggestions.filter((s) => s?.urgency === 'critical').length;
-  const lowStockCount = safeProducts.filter((p) => (p?.currentStock || 0) <= (p?.reorderPoint || 0)).length;
   const totalValue = Math.round(
     safeProducts.reduce((sum, p) => sum + (p?.currentStock || 0) * (p?.costPrice || p?.sellingPrice || 0), 0)
   );
 
-  const urgencyWeight = { critical: 4, high: 3, medium: 2, low: 1 };
   const chartData = useMemo(() => {
     return [...safeSuggestions]
       .sort((a, b) => (urgencyWeight[b?.urgency] ?? 0) - (urgencyWeight[a?.urgency] ?? 0))
@@ -289,189 +245,169 @@ export default function DashboardPage() {
   const isLoading = loadingSuggestions || loadingProducts;
   if (isLoading) return <DashboardSkeleton />;
 
+  const trappedCapital = (safeDeadStock?.totalTrappedCapital || 0).toLocaleString('en-IN');
+
   return (
     <div className="space-y-6">
 
       {/* ── Page header ─────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between flex-wrap gap-2.5 fade-up fade-up-d0">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#00637C]">Dashboard</h2>
-          <p className="text-xs sm:text-sm text-[#8A7D78] mt-0.5 font-normal">Real-time inventory intelligence for your store</p>
+      <div className="fade-up fade-up-d0 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-heading text-lg font-bold text-slate-900 sm:text-xl">Store health</h2>
+          <p className="mt-0.5 text-sm text-slate-500">What needs attention before your next delivery</p>
         </div>
         <button
+          type="button"
           onClick={generateForecast}
           disabled={generatingForecast}
-          className="btn-primary text-xs sm:text-sm py-2 px-3 sm:py-2.5 sm:px-4 font-semibold"
+          className="btn-outline text-sm"
         >
-          <RefreshCw size={15} className={generatingForecast ? 'animate-spin' : ''} />
-          <span className="hidden sm:inline">{generatingForecast ? 'Analyzing Trends…' : 'Generate New Forecast'}</span>
-          <span className="sm:hidden">{generatingForecast ? 'Analyzing…' : 'New Forecast'}</span>
+          <RefreshCw size={16} className={generatingForecast ? 'animate-spin' : ''} aria-hidden="true" />
+          <span className="hidden sm:inline">{generatingForecast ? 'Analyzing trends…' : 'Generate new forecast'}</span>
+          <span className="sm:hidden">{generatingForecast ? 'Analyzing…' : 'New forecast'}</span>
         </button>
       </div>
 
-      {/* ── Stats row (4-tile reference layout) ─────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 fade-up fade-up-d1">
-        <StatTile icon={Package} label="Total Products" value={totalProducts} delta="+12" deltaPositive dark to="/products" />
-        <StatTile icon={Archive} label="In Stock" value={inStockCount} delta="+8" deltaPositive to="/products" />
-        <StatTile icon={AlertTriangle} label="Low Stock" value={criticalItems || lowStockCount} delta="-5" deltaPositive={false} to="/reorder" />
-        <StatTile icon={Coins} label="Total Inventory Value" value={`₹${totalValue.toLocaleString('en-IN')}`} delta="+7%" deltaPositive dark to="/products" />
-      </div>
-
-      {/* ── Quick Store Operations Hub ───────────────────────────────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3 fade-up fade-up-d3">
-
-        <Link
-          to="/sales/quick-tap"
-          className="card card-interactive p-3 sm:p-3.5 flex items-center justify-between group"
-          style={{ borderColor: '#E4DAD5' }}
-        >
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-[#EDF6F9] text-[#00637C] rounded-xl group-hover:bg-[#00637C] group-hover:text-white transition-all duration-150 shrink-0">
-              <ShoppingCart size={18} />
-            </div>
-            <div>
-              <h4 className="text-xs sm:text-sm font-bold text-[#00637C] leading-tight">Log Daily Sales</h4>
-              <p className="text-[10px] sm:text-[11px] text-[#8A7D78] mt-0.5">1-Tap Counter &amp; Voice Input</p>
-            </div>
-          </div>
-          <span className="text-[#8A7D78] group-hover:text-[#00637C] text-xs font-semibold flex items-center gap-1 transition-colors duration-150 shrink-0">
-            Open <span className="arrow-slide"><ArrowRight size={13} /></span>
-          </span>
-        </Link>
-
-        <Link
+      {/* ── KPI row ─────────────────────────────────────────────────────────── */}
+      <div className="fade-up fade-up-d1 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard
+          icon={AlertTriangle}
+          label="Critical stockouts"
+          value={criticalItems}
+          hint="Run out before next delivery"
+          tone="critical"
           to="/reorder"
-          className="card card-interactive p-3 sm:p-3.5 flex items-center justify-between group"
-          style={{ borderColor: '#E4DAD5' }}
-        >
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-[#EDF6F9] text-[#00637C] rounded-xl group-hover:bg-[#00637C] group-hover:text-white transition-all duration-150 shrink-0">
-              <MessageCircle size={18} />
-            </div>
-            <div>
-              <h4 className="text-xs sm:text-sm font-bold text-[#00637C] leading-tight">WhatsApp POs</h4>
-              <p className="text-[10px] sm:text-[11px] text-[#8A7D78] mt-0.5">1-Tap purchase orders to suppliers</p>
+        />
+        <StatCard
+          icon={Wallet}
+          label="Dead stock cash locked"
+          value={`₹${trappedCapital}`}
+          hint={`${safeDeadStock?.count || 0} slow-moving items`}
+          tone="warning"
+        />
+        <StatCard
+          icon={Archive}
+          label="Inventory value"
+          value={`₹${totalValue.toLocaleString('en-IN')}`}
+          hint={`${safeProducts.length} products tracked`}
+          to="/products"
+        />
+        <StatCard
+          icon={Truck}
+          label="Active suppliers"
+          value={safeDistributors.length}
+          hint="Delivery days & minimum orders"
+          tone="success"
+          to="/distributors"
+        />
+      </div>
+
+      {/* ── Quick actions ───────────────────────────────────────────────────── */}
+      <div className="fade-up fade-up-d2 grid grid-cols-1 gap-3 md:grid-cols-3">
+        <Link to="/sales/quick-tap" className="card card-interactive group flex items-center justify-between gap-3 p-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
+              <ShoppingCart size={18} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-slate-900">Log daily sales</h3>
+              <p className="mt-0.5 truncate text-xs text-slate-500">One-tap counters for top items</p>
             </div>
           </div>
-          <span className="text-[#8A7D78] group-hover:text-[#00637C] text-xs font-semibold flex items-center gap-1 transition-colors duration-150 shrink-0">
-            Send <span className="arrow-slide"><ArrowRight size={13} /></span>
-          </span>
+          <ArrowRight size={16} className="shrink-0 text-slate-400 transition-colors group-hover:text-emerald-700" aria-hidden="true" />
         </Link>
 
-        <Link
-          to="/distributors"
-          className="card card-interactive p-3 sm:p-3.5 flex items-center justify-between group"
-          style={{ borderColor: '#E4DAD5' }}
-        >
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-[#EDF6F9] text-[#00637C] rounded-xl group-hover:bg-[#00637C] group-hover:text-white transition-all duration-150 shrink-0">
-              <Truck size={18} />
-            </div>
-            <div>
-              <h4 className="text-xs sm:text-sm font-bold text-[#00637C] leading-tight">Suppliers Directory</h4>
-              <p className="text-[10px] sm:text-[11px] text-[#8A7D78] mt-0.5">Delivery days &amp; minimum orders</p>
+        <Link to="/reorder" className="card card-interactive group flex items-center justify-between gap-3 p-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
+              <MessageCircle size={18} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-slate-900">WhatsApp purchase orders</h3>
+              <p className="mt-0.5 truncate text-xs text-slate-500">Send carton-rounded orders to suppliers</p>
             </div>
           </div>
-          <span className="text-[#8A7D78] group-hover:text-[#00637C] text-xs font-semibold flex items-center gap-1 transition-colors duration-150 shrink-0">
-            View <span className="arrow-slide"><ArrowRight size={13} /></span>
-          </span>
+          <ArrowRight size={16} className="shrink-0 text-slate-400 transition-colors group-hover:text-emerald-700" aria-hidden="true" />
+        </Link>
+
+        <Link to="/distributors" className="card card-interactive group flex items-center justify-between gap-3 p-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
+              <Truck size={18} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-slate-900">Suppliers directory</h3>
+              <p className="mt-0.5 truncate text-xs text-slate-500">Lead times and minimum orders</p>
+            </div>
+          </div>
+          <ArrowRight size={16} className="shrink-0 text-slate-400 transition-colors group-hover:text-emerald-700" aria-hidden="true" />
         </Link>
       </div>
 
-      {/* ── Trapped Working Capital Alert Banner (Compact & tailored for mobile) ─ */}
+      {/* ── Dead stock alert ────────────────────────────────────────────────── */}
       {safeDeadStock?.totalTrappedCapital > 0 && (
-        <div
-          className="rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-3 fade-up fade-up-d4 transition-all"
-          style={{
-            background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
-            border: '1px solid #fde68a',
-            boxShadow: '0 2px 10px rgba(217,119,6,0.08)',
-          }}
-        >
-          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-            <div className="p-2 sm:p-2.5 rounded-xl shrink-0" style={{ background: '#fde68a', color: '#92400e' }}>
-              <Coins size={18} />
-            </div>
+        <div className="fade-up fade-up-d3 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+              <Coins size={18} aria-hidden="true" />
+            </span>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-extrabold text-amber-950 text-sm sm:text-base nums leading-tight truncate">
-                  ₹{(safeDeadStock.totalTrappedCapital || 0).toLocaleString('en-IN')} Dead Stock
+              <p className="nums truncate text-sm font-bold text-amber-950">
+                ₹{trappedCapital} dead stock
+                <span className="ml-2 align-middle">
+                  <Badge tone="medium">{safeDeadStock.count || 0} slow items</Badge>
                 </span>
-                <span
-                  className="text-[10px] font-bold px-1.5 py-0.2 rounded-full shrink-0"
-                  style={{ background: '#fcd34d', color: '#78350f' }}
-                >
-                  {safeDeadStock.count || 0} slow items
-                </span>
-              </div>
-              <p className="text-[11px] text-amber-800/90 truncate mt-0.5 hidden sm:block">
-                Items sitting idle for 30+ days. Stop reordering to free up working capital.
               </p>
-              <p className="text-[10px] text-amber-800/90 truncate mt-0.5 sm:hidden">
-                Tap to see slow-moving capital breakdown
+              <p className="mt-0.5 hidden text-xs text-amber-800 sm:block">
+                Items idle for 30+ days. Pause reorders on these to free up working capital.
               </p>
             </div>
           </div>
-
           <button
             type="button"
             onClick={() => setShowDeadStockModal(true)}
-            className="px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs font-bold shrink-0 border transition-all active:scale-95 whitespace-nowrap"
-            style={{ background: '#ffffff', borderColor: '#d97706', color: '#92400e' }}
+            className="btn-outline shrink-0 border-amber-300 px-3 text-xs text-amber-900 hover:bg-amber-100"
           >
-            <span className="sm:hidden">View →</span>
-            <span className="hidden sm:inline">View Breakdown →</span>
+            <span className="sm:hidden">View</span>
+            <span className="hidden sm:inline">View breakdown</span>
           </button>
         </div>
       )}
 
-      {/* ── Batch-Wise Expiry Alerts (FEFO) ───────────────────────────────────── */}
-      <div className="card border border-rose-200/80 bg-gradient-to-br from-rose-50/60 to-white space-y-3 fade-up fade-up-d4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-rose-100 text-rose-700 shrink-0">
-              <Clock size={18} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-bold text-gray-900 text-sm sm:text-base leading-tight">
-                  Batch Expiry Alerts (FEFO)
+      {/* ── Batch expiry alerts (FEFO) ──────────────────────────────────────── */}
+      <section aria-labelledby="expiry-heading" className="card fade-up fade-up-d3 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600">
+              <Clock size={18} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 id="expiry-heading" className="text-sm font-bold text-slate-900 sm:text-base">
+                  Batch expiry alerts
                 </h3>
-                {expirySummary.expiredCount > 0 && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white">
-                    {expirySummary.expiredCount} Expired
-                  </span>
-                )}
-                {expirySummary.criticalCount > 0 && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">
-                    {expirySummary.criticalCount} Expiring ≤7d
-                  </span>
-                )}
+                {expirySummary.expiredCount > 0 && <Badge tone="critical">{expirySummary.expiredCount} expired</Badge>}
+                {expirySummary.criticalCount > 0 && <Badge tone="high">{expirySummary.criticalCount} expiring ≤7d</Badge>}
               </div>
-              <p className="text-[11px] text-gray-500 mt-0.5">
+              <p className="mt-0.5 text-xs text-slate-500">
                 {expiryAlerts.length > 0
-                  ? `₹${(expirySummary.totalAtRiskValue || 0).toLocaleString('en-IN')} stock at risk across ${expiryAlerts.length} batch(es). Earliest-expiring batches sell first automatically.`
-                  : 'No batches expiring in the next 30 days. Restock via Invoice OCR or Quick Restock with an expiry date to track FEFO batches.'}
+                  ? `₹${(expirySummary.totalAtRiskValue || 0).toLocaleString('en-IN')} at risk across ${expiryAlerts.length} batch(es). Earliest-expiring batches sell first (FEFO).`
+                  : 'No batches expiring in the next 30 days. Add an expiry date when restocking to track batches.'}
               </p>
             </div>
           </div>
           <Link
             to={expiryAlerts.length > 0 ? '/products?filter=expiring' : '/products'}
-            className="text-xs font-bold text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 px-3 py-1.5 rounded-xl transition-colors shrink-0"
+            className="btn-outline shrink-0 px-3 text-xs"
           >
-            {expiryAlerts.length > 0 ? 'Manage Batches →' : 'Go to Products →'}
+            {expiryAlerts.length > 0 ? 'Manage batches' : 'Go to inventory'}
           </Link>
         </div>
 
         {expiryAlerts.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {expiryAlerts.slice(0, 6).map((a) => {
-              const badgeStyle =
-                a.status === 'expired'
-                  ? 'bg-red-100 text-red-700 border-red-200'
-                  : a.status === 'critical'
-                    ? 'bg-orange-100 text-orange-800 border-orange-200'
-                    : 'bg-amber-100 text-amber-800 border-amber-200';
+              const tone = a.status === 'expired' ? 'critical' : a.status === 'critical' ? 'high' : 'medium';
               const label =
                 a.daysLeft < 0
                   ? `Expired ${Math.abs(a.daysLeft)}d ago`
@@ -481,67 +417,63 @@ export default function DashboardPage() {
               return (
                 <div
                   key={`${a.productId}-${a.batchId}`}
-                  className="bg-white rounded-xl border border-gray-200/80 p-3 flex items-center justify-between gap-2 shadow-2xs"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-3"
                 >
                   <div className="min-w-0">
-                    <p className="font-bold text-gray-800 text-xs truncate">{a.productName}</p>
-                    <p className="text-[11px] text-gray-500 mt-0.5 truncate">
-                      Batch <span className="font-semibold text-gray-700">{a.batchNumber}</span> · {a.quantity} {a.unit}
+                    <p className="truncate text-xs font-semibold text-slate-900">{a.productName}</p>
+                    <p className="nums mt-0.5 truncate text-[11px] text-slate-500">
+                      Batch <span className="font-semibold text-slate-700">{a.batchNumber}</span> · {a.quantity} {a.unit}
                     </p>
                   </div>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${badgeStyle}`}>
-                    {label}
-                  </span>
+                  <Badge tone={tone} className="shrink-0">{label}</Badge>
                 </div>
               );
             })}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* ── Chart + Alert cards ──────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 fade-up fade-up-d5">
+      {/* ── Chart + running-out feed ────────────────────────────────────────── */}
+      <div className="fade-up fade-up-d4 grid grid-cols-1 gap-6 lg:grid-cols-2">
 
-        {/* Bar chart */}
-        <div className="card">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h3 className="font-bold text-gray-900 text-base leading-tight">Top 5 Items by Urgency</h3>
-              <span className="text-xs text-gray-400 font-medium">Stock vs Reorder Threshold</span>
-            </div>
+        <section aria-labelledby="urgency-chart-heading" className="card">
+          <div className="mb-3">
+            <h3 id="urgency-chart-heading" className="text-base font-bold text-slate-900">Top 5 items by urgency</h3>
+            <p className="text-xs text-slate-500">Current stock against reorder point</p>
           </div>
 
-          {/* Legend */}
-          <div className="flex items-center gap-4 text-xs text-gray-400 mb-4">
+          <div className="mb-4 flex items-center gap-4 text-xs text-slate-500">
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: '#f97316' }}></span>
-              Current Stock
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-red-500" aria-hidden="true" />
+              Current stock
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: '#e2e8f0' }}></span>
-              Reorder Point
+              <span className="inline-block h-2.5 w-2.5 rounded-sm bg-slate-200" aria-hidden="true" />
+              Reorder point
             </span>
           </div>
 
           {chartData.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-3xl mb-2">📦</p>
-              <p className="text-sm font-semibold text-gray-500">All products have healthy stock!</p>
-              <p className="text-xs text-gray-400 mt-1">Click "Generate New Forecast" to recalculate with latest sales.</p>
+            <div className="flex flex-col items-center py-12 text-center">
+              <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                <Package size={22} aria-hidden="true" />
+              </span>
+              <p className="text-sm font-semibold text-slate-700">All products have healthy stock</p>
+              <p className="mt-1 text-xs text-slate-500">Generate a new forecast to recalculate with the latest sales.</p>
             </div>
           ) : (
             <div className="h-[220px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} barGap={4} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
                   <XAxis
                     dataKey="name"
-                    tick={{ fontSize: 11, fill: '#94a3b8', fontWeight: 500 }}
+                    tick={{ fontSize: 11, fill: '#64748B', fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: '#94a3b8' }}
+                    tick={{ fontSize: 11, fill: '#64748B' }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -549,63 +481,56 @@ export default function DashboardPage() {
                     contentStyle={{
                       fontSize: '12px',
                       borderRadius: '12px',
-                      boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-                      border: '1px solid #f1f5f9',
+                      boxShadow: '0 8px 24px rgba(15,23,42,0.12)',
+                      border: '1px solid #E2E8F0',
                       padding: '10px 14px',
                       fontFamily: 'Inter, sans-serif',
                     }}
-                    cursor={{ fill: 'rgba(0,0,0,0.03)', radius: 6 }}
-                    formatter={(val, name) => [val, name === 'stock' ? 'Current Stock' : 'Reorder Point']}
+                    cursor={{ fill: 'rgba(15,23,42,0.03)', radius: 6 }}
+                    formatter={(val, name) => [val, name === 'stock' ? 'Current stock' : 'Reorder point']}
                   />
                   <Bar dataKey="stock" name="stock" radius={[6, 6, 0, 0]}>
                     {chartData.map((entry) => (
-                      <Cell key={entry.name} fill={urgencyColors[entry.urgency]?.bar ?? '#6b7280'} />
+                      <Cell key={entry.name} fill={urgencyStyles[entry.urgency]?.bar ?? '#64748B'} />
                     ))}
                   </Bar>
-                  <Bar dataKey="reorderPoint" name="reorderPoint" fill="#e2e8f0" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="reorderPoint" name="reorderPoint" fill="#E2E8F0" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Reorder Alerts panel */}
-        <div className="card flex flex-col">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-bold text-gray-900 text-base">
-              Reorder Alerts
-              <span className="ml-2 text-xs text-gray-400 font-normal nums">
-                ({safeSuggestions.length} items)
-              </span>
+        <section aria-labelledby="running-out-heading" className="card flex flex-col">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 id="running-out-heading" className="text-base font-bold text-slate-900">
+              Running out before next delivery
+              <span className="nums ml-2 text-xs font-normal text-slate-500">({safeSuggestions.length})</span>
             </h3>
-            <Link
-              to="/reorder"
-              className="text-xs text-primary-600 hover:text-primary-700 font-semibold flex items-center gap-1 transition-colors"
-            >
-              Go to Reorders →
+            <Link to="/reorder" className="shrink-0 text-xs font-semibold text-emerald-700 hover:text-emerald-800">
+              View reorder list
             </Link>
           </div>
 
-          <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1 scroll-thin flex-1">
+          <div className="scroll-thin max-h-[260px] flex-1 space-y-2 overflow-y-auto pr-1">
             {safeSuggestions.length === 0 ? (
-              <div className="text-center py-10">
-                <p className="text-2xl mb-1">🎉</p>
-                <p className="text-sm font-semibold text-gray-600">All stock levels are healthy</p>
-                <p className="text-xs text-gray-400 mt-1">No products currently at or below reorder threshold.</p>
+              <div className="flex flex-col items-center py-10 text-center">
+                <p className="text-sm font-semibold text-slate-700">All stock levels are healthy</p>
+                <p className="mt-1 text-xs text-slate-500">No products are at or below their reorder threshold.</p>
               </div>
             ) : (
               safeSuggestions.map((item, idx) => {
                 const pid = item.productId?._id || item.productId || item._id || idx;
-                return <ReorderAlertCard key={pid} item={item} productMap={productMap} />;
+                return <ReorderAlertRow key={pid} item={item} productMap={productMap} />;
               })
             )}
           </div>
 
           {safeSuggestions.length > 0 && (
-            <div className="pt-3 mt-3 border-t border-gray-100 flex items-center justify-between gap-2">
-              <span className="text-xs text-gray-500 truncate">
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-200 pt-3">
+              <span className="truncate text-xs text-slate-500">
                 {criticalItems > 0 ? (
-                  <span className="text-red-600 font-semibold nums">
+                  <span className="nums font-semibold text-red-600">
                     {criticalItems} critical item{criticalItems !== 1 ? 's' : ''}
                   </span>
                 ) : (
@@ -614,92 +539,87 @@ export default function DashboardPage() {
               </span>
               <Link
                 to="/reorder"
-                className="text-xs bg-primary-50 text-primary-700 hover:bg-primary-100 font-semibold px-2.5 py-1.5 sm:px-3 rounded-lg border border-primary-200 transition-colors shrink-0"
+                className="btn-primary shrink-0 px-3 py-2 text-xs"
               >
-                <span className="sm:hidden">Send POs →</span>
-                <span className="hidden sm:inline">Review &amp; Send WhatsApp Order →</span>
+                <span className="sm:hidden">Send POs</span>
+                <span className="hidden sm:inline">Review &amp; send on WhatsApp</span>
+                <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
           )}
-        </div>
+        </section>
       </div>
 
-      {/* ── Dead Stock Breakdown Modal ───────────────────────────────────────── */}
+      {/* ── Dead stock breakdown modal ──────────────────────────────────────── */}
       {showDeadStockModal && (
         <div
           onClick={(e) => { if (e.target === e.currentTarget) setShowDeadStockModal(false); }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
         >
           <div
-            className="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto scroll-thin"
-            style={{ borderRadius: '20px', boxShadow: '0 24px 64px rgba(0,0,0,0.20)' }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dead-stock-title"
+            className="scroll-thin max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl"
           >
-            {/* Modal header */}
-            <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4" style={{ borderBottom: '1px solid #f1f5f9' }}>
-              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <div className="p-2 rounded-xl shrink-0" style={{ background: '#fde68a', color: '#92400e' }}>
-                  <ShieldAlert size={18} />
-                </div>
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+                  <ShieldAlert size={18} aria-hidden="true" />
+                </span>
                 <div className="min-w-0">
-                  <h3 className="font-bold text-gray-900 text-base sm:text-lg leading-tight truncate">Dead Capital Analysis</h3>
-                  <p className="text-[11px] sm:text-xs text-gray-400 mt-0.5 truncate">
-                    ₹{(safeDeadStock?.totalTrappedCapital || 0).toLocaleString('en-IN')} locked in {safeDeadStock?.count || 0} slow-moving products
+                  <h3 id="dead-stock-title" className="truncate text-base font-bold text-slate-900 sm:text-lg">Dead capital analysis</h3>
+                  <p className="nums mt-0.5 truncate text-xs text-slate-500">
+                    ₹{trappedCapital} locked in {safeDeadStock?.count || 0} slow-moving products
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setShowDeadStockModal(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors shrink-0 ml-2"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
                 aria-label="Close"
               >
-                <X size={20} />
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
 
-            {/* Modal body */}
-            <div className="p-4 sm:p-6 space-y-4">
+            <div className="space-y-4 p-4 sm:p-6">
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
-                  <thead style={{ background: '#F8F5F3', borderBottom: '1px solid #E4DAD5' }}>
+                  <thead className="border-b border-slate-200 bg-slate-50">
                     <tr>
-                      {['Product', 'Idle Stock', 'Trapped Cash', '30d Sales', 'Actionable AI Advice'].map(h => (
-                        <th key={h} className="px-3 py-2.5 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                      {['Product', 'Idle stock', 'Trapped cash', '30d sales', 'Recommended action'].map((h) => (
+                        <th key={h} scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                           {h}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody style={{ borderTop: '1px solid #E4DAD5' }}>
+                  <tbody className="divide-y divide-slate-100">
                     {safeDeadStock?.items?.length === 0 ? (
                       <tr>
-                        <td colSpan="5" className="text-center py-8 text-gray-400 text-sm">
-                          No dead stock detected! All inventory items have healthy movement in the last 30 days.
+                        <td colSpan="5" className="py-8 text-center text-sm text-slate-500">
+                          No dead stock detected. All inventory items moved in the last 30 days.
                         </td>
                       </tr>
                     ) : (
                       safeDeadStock?.items?.map((item) => (
-                        <tr
-                          key={item._id}
-                          className="transition-colors"
-                          style={{ borderBottom: '1px solid #F1ECE9' }}
-                          onMouseEnter={e => e.currentTarget.style.background = '#fffbeb'}
-                          onMouseLeave={e => e.currentTarget.style.background = ''}
-                        >
-                          <td className="px-3 py-3 font-semibold text-gray-800 text-xs">
+                        <tr key={item._id} className="hover:bg-amber-50/50">
+                          <td className="px-3 py-3 text-xs font-semibold text-slate-900">
                             {item.name}
-                            {item.brand && <span className="block text-[11px] text-gray-400 font-normal">{item.brand}</span>}
+                            {item.brand && <span className="block text-[11px] font-normal text-slate-500">{item.brand}</span>}
                           </td>
-                          <td className="px-3 py-3 text-gray-600 font-medium text-xs nums">
+                          <td className="nums px-3 py-3 text-xs font-medium text-slate-600">
                             {item.currentStock} {item.unit}
                           </td>
-                          <td className="px-3 py-3 font-bold text-red-600 text-xs nums">
+                          <td className="nums px-3 py-3 text-xs font-bold text-red-600">
                             ₹{item.trappedCash.toLocaleString('en-IN')}
                           </td>
-                          <td className="px-3 py-3 text-gray-500 font-medium text-xs nums">
+                          <td className="nums px-3 py-3 text-xs font-medium text-slate-500">
                             {item.soldIn30d} units
                           </td>
-                          <td className="px-3 py-3 text-amber-800 font-medium text-xs">
+                          <td className="px-3 py-3 text-xs font-medium text-amber-900">
                             {item.recommendation}
                           </td>
                         </tr>
@@ -709,25 +629,24 @@ export default function DashboardPage() {
                 </table>
               </div>
 
-              <div className="p-3.5 rounded-xl text-xs text-gray-600 border border-[#E4DAD5]" style={{ background: '#F8F5F3' }}>
-                💡 <strong>Kirana Insight:</strong> Instead of accepting distributor bulk schemes on slow items, redirect this ₹{(safeDeadStock?.totalTrappedCapital || 0).toLocaleString('en-IN')} to order high-demand items (e.g. Fortune Oil, Parle-G, Milk) that sell out every 2–3 days.
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
+                <strong className="text-slate-900">Kirana insight:</strong> Instead of accepting distributor bulk schemes on slow items, move this ₹{trappedCapital} into fast-selling staples that sell out every 2–3 days.
               </div>
             </div>
 
-            {/* Modal footer */}
-            <div className="px-4 sm:px-6 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ borderTop: '1px solid #f1f5f9', background: '#fafbfc', borderRadius: '0 0 20px 20px' }}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-6">
               <button
                 type="button"
                 onClick={handleRefreshSales}
                 disabled={refreshingSales}
-                className="text-xs font-semibold px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 flex items-center gap-1.5 transition-all disabled:opacity-60"
-                title="Generates 30 days of realistic sales up to today so active products leave dead stock"
+                className="btn-outline px-3 text-xs"
+                title="Generates 30 days of sample sales up to today so active products leave dead stock"
               >
-                <RefreshCw size={13} className={refreshingSales ? 'animate-spin text-primary-600' : 'text-gray-400'} />
-                {refreshingSales ? 'Syncing to Today…' : '🔄 Sync Sales to Today (Dev)'}
+                <RefreshCw size={14} className={refreshingSales ? 'animate-spin text-emerald-600' : 'text-slate-500'} aria-hidden="true" />
+                {refreshingSales ? 'Syncing to today…' : 'Sync sales to today (dev)'}
               </button>
-              <button onClick={() => setShowDeadStockModal(false)} className="btn-primary text-xs py-2 px-4">
-                Close &amp; Return
+              <button type="button" onClick={() => setShowDeadStockModal(false)} className="btn-primary px-4 text-xs">
+                Close
               </button>
             </div>
           </div>
