@@ -25,9 +25,9 @@ import InvoiceOcrModal from '../components/restock/InvoiceOcrModal';
 /* ── Urgency config ─────────────────────────────────────────────────────────── */
 const URGENCY = {
   critical: { label: 'Critical', classes: 'bg-red-100 text-red-700 border-red-200' },
-  high:     { label: 'High',     classes: 'bg-orange-100 text-orange-700 border-orange-200' },
-  medium:   { label: 'Medium',   classes: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
-  low:      { label: 'Low',      classes: 'bg-green-100 text-green-700 border-green-200' },
+  high: { label: 'High', classes: 'bg-orange-100 text-orange-700 border-orange-200' },
+  medium: { label: 'Medium', classes: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
+  low: { label: 'Low', classes: 'bg-green-100 text-green-700 border-green-200' },
 };
 
 function UrgencyBadge({ level }) {
@@ -196,10 +196,10 @@ export default function ReorderPage() {
     const { group } = deliveryModalGroup;
     const restockItems = restockStockCheck
       ? group.items.map((item) => ({
-          productId: item.productId || item._id,
-          quantityReceived: Number(item.suggestedOrderQty || item.suggestedQty || 1),
-          unitCost: item.costPrice || 0,
-        }))
+        productId: item.productId || item._id,
+        quantityReceived: Number(item.suggestedOrderQty || item.suggestedQty || 1),
+        unitCost: item.costPrice || 0,
+      }))
       : [];
 
     confirmDelivery.mutate({
@@ -224,7 +224,7 @@ export default function ReorderPage() {
             <span>{suggestions.length} item{suggestions.length !== 1 ? 's' : ''} to reorder</span>
             <span>·</span>
             <span className="text-primary-700 font-semibold flex items-center gap-1">
-              <Sparkles size={13} className="text-primary-600" />
+              {/* <Sparkles size={13} className="text-primary-600" /> */}
               Dynamic AI Lead Times &amp; Safety Buffers
             </span>
           </p>
@@ -345,9 +345,8 @@ export default function ReorderPage() {
                     <button
                       onClick={() => markOrdered.mutate(group.distributorId)}
                       disabled={markOrdered.isPending || isOrdered}
-                      className={`btn-outline text-xs py-2 px-2.5 flex items-center justify-center gap-1 font-semibold ${
-                        isOrdered ? 'bg-blue-50 text-blue-700 border-blue-200' : ''
-                      }`}
+                      className={`btn-outline text-xs py-2 px-2.5 flex items-center justify-center gap-1 font-semibold ${isOrdered ? 'bg-blue-50 text-blue-700 border-blue-200' : ''
+                        }`}
                       title={isOrdered ? 'Order is already marked in progress' : 'Mark this order as placed with distributor'}
                     >
                       <CheckCheck size={14} className={isOrdered ? 'text-blue-600' : ''} />
@@ -446,11 +445,10 @@ export default function ReorderPage() {
               {/* Wholesale Minimum Order Value (MOV) Optimizer Banner */}
               {mov > 0 && (
                 <div
-                  className={`p-3 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
-                    isMovMet
-                      ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
-                      : 'bg-amber-50/90 border-amber-200 text-amber-900'
-                  }`}
+                  className={`p-3 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${isMovMet
+                    ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
+                    : 'bg-amber-50/90 border-amber-200 text-amber-900'
+                    }`}
                 >
                   <div className="flex items-start sm:items-center gap-2">
                     {isMovMet ? (
@@ -713,11 +711,10 @@ export default function ReorderPage() {
                       key={d}
                       type="button"
                       onClick={() => setTurnaroundDays(d)}
-                      className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition ${
-                        Number(turnaroundDays) === d
-                          ? 'bg-primary-600 text-white border-primary-600 shadow-2xs'
-                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
-                      }`}
+                      className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition ${Number(turnaroundDays) === d
+                        ? 'bg-primary-600 text-white border-primary-600 shadow-2xs'
+                        : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                        }`}
                     >
                       {d} Day{d > 1 ? 's' : ''} {d === (deliveryModalGroup.distributorDoc?.deliveryDays || 2) ? '🎯' : ''}
                     </button>
@@ -727,11 +724,10 @@ export default function ReorderPage() {
 
               {/* Dynamic preview message */}
               <div
-                className={`p-3 rounded-xl border flex items-start gap-2 ${
-                  Number(turnaroundDays) > (deliveryModalGroup.distributorDoc?.deliveryDays || 2)
-                    ? 'bg-amber-50 border-amber-200 text-amber-900'
-                    : 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                }`}
+                className={`p-3 rounded-xl border flex items-start gap-2 ${Number(turnaroundDays) > (deliveryModalGroup.distributorDoc?.deliveryDays || 2)
+                  ? 'bg-amber-50 border-amber-200 text-amber-900'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  }`}
               >
                 <Activity size={16} className="shrink-0 mt-0.5" />
                 <p className="text-[11px] leading-relaxed">

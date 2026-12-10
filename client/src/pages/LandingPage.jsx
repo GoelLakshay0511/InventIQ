@@ -5,19 +5,19 @@ import useAuthStore from '../store/authStore';
 
 /* ─── Inline design tokens (Crystal Teal #00637C + Warm Cream + Coral) ─── */
 const C = {
-  bg:         '#F3ECE9',
-  teal50:     '#EDF6F9',
-  teal100:    '#D4EAF1',
-  teal200:    '#A4D2E0',
-  teal300:    '#6EB5CC',
-  teal400:    '#3D95B2',
-  teal500:    '#147C9B',
-  teal600:    '#00637C',
-  teal700:    '#004F64',
-  teal800:    '#003B4B',
-  teal900:    '#002935',
-  teal950:    '#001A22',
-  accent:     '#EC6745',
+  bg: '#F3ECE9',
+  teal50: '#EDF6F9',
+  teal100: '#D4EAF1',
+  teal200: '#A4D2E0',
+  teal300: '#6EB5CC',
+  teal400: '#3D95B2',
+  teal500: '#147C9B',
+  teal600: '#00637C',
+  teal700: '#004F64',
+  teal800: '#003B4B',
+  teal900: '#002935',
+  teal950: '#001A22',
+  accent: '#EC6745',
   accentDark: '#D4542F',
   gray50: '#F8F5F3',
   gray100: '#F1ECE9',
@@ -237,10 +237,12 @@ function SectionTag({ children }) {
 
 function SectionTagDark({ children }) {
   return (
-    <div style={{ display:'inline-flex', alignItems:'center', gap:'.375rem',
-      background:'rgba(236,103,69,.12)', border:'1px solid rgba(236,103,69,.3)',
-      color:C.accent, fontSize:'.8125rem', fontWeight:600,
-      padding:'.375rem .875rem', borderRadius:999, marginBottom:'1rem' }}>
+    <div style={{
+      display: 'inline-flex', alignItems: 'center', gap: '.375rem',
+      background: 'rgba(236,103,69,.12)', border: '1px solid rgba(236,103,69,.3)',
+      color: C.accent, fontSize: '.8125rem', fontWeight: 600,
+      padding: '.375rem .875rem', borderRadius: 999, marginBottom: '1rem'
+    }}>
       {children}
     </div>
   );
@@ -289,16 +291,16 @@ export default function LandingPage() {
 
   /* ── Shared style objects ───────────────────────────────────────────── */
   const btnPrimary = {
-    display:'inline-flex', alignItems:'center', justifyContent:'center', gap:'.5rem',
-    background:C.accent, color:'#fff', fontWeight:700, fontSize:'1rem',
-    padding:'.875rem 2rem', borderRadius:'.75rem', border:'none', cursor:'pointer',
-    textDecoration:'none', boxShadow:'0 4px 14px rgba(236,103,69,.4)',
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem',
+    background: C.accent, color: '#fff', fontWeight: 700, fontSize: '1rem',
+    padding: '.875rem 2rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer',
+    textDecoration: 'none', boxShadow: '0 4px 14px rgba(236,103,69,.4)',
   };
   const btnGhost = {
-    display:'inline-flex', alignItems:'center', justifyContent:'center', gap:'.5rem',
-    background:'rgba(255,255,255,.15)', color:'#fff', fontWeight:600, fontSize:'1rem',
-    padding:'.875rem 2rem', borderRadius:'.75rem', border:'2px solid rgba(255,255,255,.4)',
-    cursor:'pointer', textDecoration:'none', backdropFilter:'blur(8px)',
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem',
+    background: 'rgba(255,255,255,.15)', color: '#fff', fontWeight: 600, fontSize: '1rem',
+    padding: '.875rem 2rem', borderRadius: '.75rem', border: '2px solid rgba(255,255,255,.4)',
+    cursor: 'pointer', textDecoration: 'none', backdropFilter: 'blur(8px)',
   };
   const btnOutline = {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem',
@@ -307,31 +309,31 @@ export default function LandingPage() {
     cursor: 'pointer', textDecoration: 'none',
   };
   const btnWhite = {
-    display:'inline-flex', alignItems:'center', justifyContent:'center', gap:'.5rem',
-    background:'#fff', color:C.teal700, fontWeight:700, fontSize:'1rem',
-    padding:'.875rem 2rem', borderRadius:'.75rem', border:'none', cursor:'pointer',
-    textDecoration:'none', boxShadow:'0 4px 20px rgba(0,99,124,.14)',
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem',
+    background: '#fff', color: C.teal700, fontWeight: 700, fontSize: '1rem',
+    padding: '.875rem 2rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer',
+    textDecoration: 'none', boxShadow: '0 4px 20px rgba(0,99,124,.14)',
   };
 
   /* ─────────────────────────────────────────────────────────────────────── */
   return (
-    <div style={{ fontFamily:"'Inter',system-ui,sans-serif", background: C.teal900, color:C.teal600, minHeight: '100vh', display: 'flex', flexDirection: 'column', overflowX:'clip', lineHeight:1.6, margin: 0, padding: 0 }}>
+    <div style={{ fontFamily: "'Inter',system-ui,sans-serif", background: C.teal900, color: C.teal600, minHeight: '100vh', display: 'flex', flexDirection: 'column', overflowX: 'clip', lineHeight: 1.6, margin: 0, padding: 0 }}>
 
       {/* ── NAVBAR ──────────────────────────────────────────────────────── */}
       <nav ref={navRef} className={`iq-nav${menuOpen ? ' menu-open' : ''}`}
         style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000, padding: '1rem 0', transition: 'all .3s ease' }}>
         <div className="iq-container">
           <div className="iq-nav-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '2rem' }}>
-            <a href="#" className="iq-logo-link" style={{ display:'flex', alignItems:'center', gap:'.625rem', fontFamily:"'Outfit',sans-serif", fontWeight:800, fontSize:'1.4rem', textDecoration:'none', flexShrink:0 }}>
-              <div className="iq-logo-badge" style={{ width:36, height:36, background:C.teal600, borderRadius:8, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1.1rem', border:'1px solid rgba(255,255,255,.18)' }}>📦</div>
-              <span className="iq-logo-text" style={{ color:'#fff', transition:'color .3s' }}>InventIQ</span>
+            <a href="#" className="iq-logo-link" style={{ display: 'flex', alignItems: 'center', gap: '.625rem', fontFamily: "'Outfit',sans-serif", fontWeight: 800, fontSize: '1.4rem', textDecoration: 'none', flexShrink: 0 }}>
+              <div className="iq-logo-badge" style={{ width: 36, height: 36, background: C.teal600, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', border: '1px solid rgba(255,255,255,.18)' }}>📦</div>
+              <span className="iq-logo-text" style={{ color: '#fff', transition: 'color .3s' }}>InventIQ</span>
             </a>
             <ul className={`iq-nav-links${menuOpen ? ' open' : ''}`}
               style={{ display: 'flex', alignItems: 'center', gap: '2rem', listStyle: 'none', margin: 0, padding: 0 }}>
               {['#features', '#how-it-works', '#forecasting'].map((href, i) => (
                 <li key={i}><a href={href} onClick={closeMenu} className="iq-nav-link"
-                  style={{ fontWeight:500, fontSize:'.9375rem', color:'rgba(255,255,255,.85)', textDecoration:'none' }}>
-                  {['Features','How It Works','Forecasting Engine'][i]}
+                  style={{ fontWeight: 500, fontSize: '.9375rem', color: 'rgba(255,255,255,.85)', textDecoration: 'none' }}>
+                  {['Features', 'How It Works', 'Forecasting Engine'][i]}
                 </a></li>
               ))}
               <li className="iq-mobile-only-actions">
@@ -363,7 +365,7 @@ export default function LandingPage() {
               ) : (
                 <div className="iq-nav-cta-wrapper" style={{ display: 'flex', gap: '.75rem', alignItems: 'center' }}>
                   <Link to="/login" className="iq-btn-outline iq-nav-cta iq-nav-cta-btn iq-nav-login-inline"
-                    style={{ ...btnOutline, padding:'.5rem 1.25rem', fontSize:'.875rem', color:'rgba(255,255,255,.9)', borderColor:'rgba(255,255,255,.5)', background:'rgba(255,255,255,.1)' }}>
+                    style={{ ...btnOutline, padding: '.5rem 1.25rem', fontSize: '.875rem', color: 'rgba(255,255,255,.9)', borderColor: 'rgba(255,255,255,.5)', background: 'rgba(255,255,255,.1)' }}>
                     Login
                   </Link>
                   <Link to="/register" className="iq-btn-primary iq-nav-cta-btn"
@@ -393,24 +395,24 @@ export default function LandingPage() {
       </nav>
 
       {/* ── HERO ────────────────────────────────────────────────────────── */}
-      <section id="hero" className="iq-hero-section" style={{ minHeight:'100vh', background:`linear-gradient(135deg,${C.teal950} 0%,${C.teal700} 40%,${C.teal600} 70%,${C.teal400} 100%)`, position:'relative', display:'flex', alignItems:'center', overflow:'hidden' }}>
-        <div style={{ position:'absolute', inset:0, backgroundImage:"url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E\")" }} />
-        <div className="iq-blob1" style={{ position:'absolute', width:480, height:480, borderRadius:'50%', background:C.accent, filter:'blur(80px)', opacity:.18, top:-100, right:-100 }} />
-        <div className="iq-blob2" style={{ position:'absolute', width:320, height:320, borderRadius:'50%', background:C.teal300, filter:'blur(80px)', opacity:.2, bottom:-80, left:'10%' }} />
+      <section id="hero" className="iq-hero-section" style={{ minHeight: '100vh', background: `linear-gradient(135deg,${C.teal950} 0%,${C.teal700} 40%,${C.teal600} 70%,${C.teal400} 100%)`, position: 'relative', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', inset: 0, backgroundImage: "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E\")" }} />
+        <div className="iq-blob1" style={{ position: 'absolute', width: 480, height: 480, borderRadius: '50%', background: C.accent, filter: 'blur(80px)', opacity: .18, top: -100, right: -100 }} />
+        <div className="iq-blob2" style={{ position: 'absolute', width: 320, height: 320, borderRadius: '50%', background: C.teal300, filter: 'blur(80px)', opacity: .2, bottom: -80, left: '10%' }} />
 
         <div className="iq-container" style={{ position: 'relative', zIndex: 1 }}>
           <div className="iq-hero-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4rem', alignItems: 'center', paddingTop: '5.5rem', paddingBottom: '4rem' }}>
             <div className="iq-hero-copy">
               <div className="iq-hero-top">
-                <div className="iq-hero-badge" style={{ display:'inline-flex', alignItems:'center', gap:'.5rem', background:'rgba(255,255,255,.15)', backdropFilter:'blur(10px)', border:'1px solid rgba(255,255,255,.25)', color:'#fff', fontSize:'.8125rem', fontWeight:600, padding:'.375rem 1rem', borderRadius:999, marginBottom:'1.5rem' }}>
-                  <span className="iq-pulse" style={{ width:6, height:6, background:C.accent, borderRadius:'50%', display:'inline-block' }} />
+                <div className="iq-hero-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '.5rem', background: 'rgba(255,255,255,.15)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,.25)', color: '#fff', fontSize: '.8125rem', fontWeight: 600, padding: '.375rem 1rem', borderRadius: 999, marginBottom: '1.5rem' }}>
+                  {/* <span className="iq-pulse" style={{ width: 6, height: 6, background: C.accent, borderRadius: '50%', display: 'inline-block' }} /> */}
                   Smart Kirana Inventory · AI-Powered
                 </div>
                 <h1 className="iq-heading-lg iq-hero-h1" style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(2.5rem,5vw,3.75rem)', fontWeight: 900, color: '#fff', lineHeight: 1.1, letterSpacing: '-.02em', marginBottom: '1.5rem' }}>
                   Never Run Out of<br />
                   <span style={{ color: C.accent }}>Stock</span> Again
                 </h1>
-                <p className="iq-subtext iq-hero-sub" style={{ fontSize:'1.125rem', color:'rgba(255,255,255,.8)', lineHeight:1.7, marginBottom:'2.5rem', maxWidth:520 }}>
+                <p className="iq-subtext iq-hero-sub" style={{ fontSize: '1.125rem', color: 'rgba(255,255,255,.8)', lineHeight: 1.7, marginBottom: '2.5rem', maxWidth: 520 }}>
                   InventIQ gives neighborhood kirana store owners AI-powered forecasting, color-coded reorder alerts, and 1-tap WhatsApp ordering.
                 </p>
               </div>
@@ -422,7 +424,7 @@ export default function LandingPage() {
                   </Link>
                 ) : (
                   <Link to="/register" className="iq-btn-primary" style={btnPrimary}>
-                    <img src="/icon.svg" alt="" style={{ width: 18, height: 18, borderRadius: 5, flexShrink: 0, border: '1px solid rgba(255,255,255,.4)' }} />
+                    {/* <img src="/icon.svg" alt="" style={{ width: 18, height: 18, borderRadius: 5, flexShrink: 0, border: '1px solid rgba(255,255,255,.4)' }} /> */}
                     Get Started Free
                   </Link>
                 )}
@@ -435,19 +437,19 @@ export default function LandingPage() {
                 {[['28-Day', 'Sales History'], ['<60s', 'Daily Tap-In'], ['₹0', 'Running Cost']].map(([val, lbl], i, arr) => (
                   <Fragment key={i}>
                     <div className="iq-stat-item">
-                      <div className="iq-stat-val" style={{ fontFamily:"'Outfit',sans-serif", fontSize:'1.75rem', fontWeight:800, color:'#fff' }}>{val}</div>
-                      <div className="iq-stat-lbl" style={{ fontSize:'.8125rem', color:'rgba(255,255,255,.65)', marginTop:2 }}>{lbl}</div>
+                      <div className="iq-stat-val" style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.75rem', fontWeight: 800, color: '#fff' }}>{val}</div>
+                      <div className="iq-stat-lbl" style={{ fontSize: '.8125rem', color: 'rgba(255,255,255,.65)', marginTop: 2 }}>{lbl}</div>
                     </div>
-                    {i < arr.length - 1 && <div className="iq-stat-divider" style={{ width:1, background:'rgba(255,255,255,.2)' }} />}
+                    {i < arr.length - 1 && <div className="iq-stat-divider" style={{ width: 1, background: 'rgba(255,255,255,.2)' }} />}
                   </Fragment>
                 ))}
               </div>
             </div>
 
-            <div className="iq-phone-wrap" style={{ position:'relative', display:'flex', justifyContent:'center', alignItems:'center' }}>
-              <div style={{ position:'absolute', width:'min(360px, 82vw)', height:'min(360px, 82vw)', background:'radial-gradient(circle,rgba(236,103,69,.25) 0%,transparent 70%)', borderRadius:'50%', pointerEvents:'none' }} />
+            <div className="iq-phone-wrap" style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+              <div style={{ position: 'absolute', width: 'min(360px, 82vw)', height: 'min(360px, 82vw)', background: 'radial-gradient(circle,rgba(236,103,69,.25) 0%,transparent 70%)', borderRadius: '50%', pointerEvents: 'none' }} />
               <svg className="iq-phone iq-hero-phone" viewBox="0 0 300 560" xmlns="http://www.w3.org/2000/svg"
-                style={{ position:'relative', zIndex:2, width:290, borderRadius:'2rem', boxShadow:'0 40px 80px rgba(0,0,0,.4)' }}>
+                style={{ position: 'relative', zIndex: 2, width: 290, borderRadius: '2rem', boxShadow: '0 40px 80px rgba(0,0,0,.4)' }}>
                 <defs>
                   <clipPath id="iq-phone-screen-clip">
                     <rect x="10" y="10" width="280" height="540" rx="28" />
@@ -470,10 +472,10 @@ export default function LandingPage() {
                   <text x="208" y="113" fontFamily="Inter,sans-serif" fontSize="19" fontWeight="800" fill="#2563eb">₹3.2k</text>
                   <text x="20" y="152" fontFamily="Inter,sans-serif" fontSize="12" fontWeight="700" fill={C.gray700}>Reorder Suggestions</text>
                   {[
-                    { y:162, bg:'#fff1f2', bc:'#fecdd3', name:'🌾 Aashirvaad Atta 5kg',     meta:'Stock: 2 · Order: 30u', label:'CRITICAL', lc:'#dc2626', lb:'#fee2e2', lx:221 },
-                    { y:222, bg:'#fff7ed', bc:'#fed7aa', name:'🧴 Tata Tea 500g',           meta:'Stock: 5 · Order: 15u', label:'HIGH',     lc:'#ea580c', lb:'#ffedd5', lx:234 },
-                    { y:282, bg:'#fefce8', bc:'#fef08a', name:'🍜 Maggi Noodles Pk-10',     meta:'Stock: 8 · Order: 20u', label:'MEDIUM',   lc:'#ca8a04', lb:'#fef9c3', lx:215 },
-                    { y:342, bg:C.teal50, bc:C.teal200, name:'🧈 Amul Butter 100g',        meta:'Stock: 14 · Order: 10u', label:'LOW',      lc:C.teal700, lb:C.teal100, lx:232 },
+                    { y: 162, bg: '#fff1f2', bc: '#fecdd3', name: '🌾 Aashirvaad Atta 5kg', meta: 'Stock: 2 · Order: 30u', label: 'CRITICAL', lc: '#dc2626', lb: '#fee2e2', lx: 221 },
+                    { y: 222, bg: '#fff7ed', bc: '#fed7aa', name: '🧴 Tata Tea 500g', meta: 'Stock: 5 · Order: 15u', label: 'HIGH', lc: '#ea580c', lb: '#ffedd5', lx: 234 },
+                    { y: 282, bg: '#fefce8', bc: '#fef08a', name: '🍜 Maggi Noodles Pk-10', meta: 'Stock: 8 · Order: 20u', label: 'MEDIUM', lc: '#ca8a04', lb: '#fef9c3', lx: 215 },
+                    { y: 342, bg: C.teal50, bc: C.teal200, name: '🧈 Amul Butter 100g', meta: 'Stock: 14 · Order: 10u', label: 'LOW', lc: C.teal700, lb: C.teal100, lx: 232 },
                   ].map(({ y, bg, bc, name, meta, label, lc, lb, lx }) => (
                     <g key={y}>
                       <rect x="18" y={y} width="264" height="52" rx="10" fill={bg} stroke={bc} strokeWidth="1" />
@@ -485,8 +487,8 @@ export default function LandingPage() {
                   ))}
                   <rect x="18" y="404" width="264" height="44" rx="12" fill="#25d366" />
                   <text x="150" y="430" fontFamily="Inter,sans-serif" fontSize="12" fontWeight="700" fill="white" textAnchor="middle">📲 Send Order via WhatsApp</text>
-                  <rect x="10" y="480" width="280" height="70" fill="#f9fafb" stroke={C.gray200} strokeWidth="1"/>
-                  {[['🏠','Dashboard',C.teal600,54],['📦','Products',C.gray400,116],['📋','Reorders',C.gray400,184],['⚙️','Settings',C.gray400,246]].map(([icon,lbl,clr,cx]) => (
+                  <rect x="10" y="480" width="280" height="70" fill="#f9fafb" stroke={C.gray200} strokeWidth="1" />
+                  {[['🏠', 'Dashboard', C.teal600, 54], ['📦', 'Products', C.gray400, 116], ['📋', 'Reorders', C.gray400, 184], ['⚙️', 'Settings', C.gray400, 246]].map(([icon, lbl, clr, cx]) => (
                     <g key={cx}>
                       <text x={cx} y="510" fontFamily="Inter,sans-serif" fontSize="18" textAnchor="middle">{icon}</text>
                       <text x={cx} y="526" fontFamily="Inter,sans-serif" fontSize="8" fontWeight="600" fill={clr} textAnchor="middle">{lbl}</text>
@@ -494,15 +496,15 @@ export default function LandingPage() {
                   ))}
                 </g>
               </svg>
-              <div className="iq-fb1" style={{ position:'absolute', top:'18%', right:'-11%', background:'#fff', borderRadius:12, padding:'.75rem 1rem', boxShadow:'0 20px 30px rgba(0,0,0,.12)', display:'flex', alignItems:'center', gap:'.5rem', fontSize:'.8125rem', fontWeight:600, color:C.gray800, zIndex:3, whiteSpace:'nowrap' }}>
-                <span className="iq-fb-icon" style={{ fontSize:'1.2rem' }}>🔴</span>
+              <div className="iq-fb1" style={{ position: 'absolute', top: '18%', right: '-11%', background: '#fff', borderRadius: 12, padding: '.75rem 1rem', boxShadow: '0 20px 30px rgba(0,0,0,.12)', display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: '.8125rem', fontWeight: 600, color: C.gray800, zIndex: 3, whiteSpace: 'nowrap' }}>
+                <span className="iq-fb-icon" style={{ fontSize: '1.2rem' }}>🔴</span>
                 <div>
                   <div>Critical Alert!</div>
                   <div className="iq-fb-sub" style={{ fontSize: '.6875rem', color: C.gray500, fontWeight: 400 }}>Atta 5kg — Stock: 2</div>
                 </div>
               </div>
-              <div className="iq-fb2" style={{ position:'absolute', bottom:'22%', left:'-15%', background:'#fff', borderRadius:12, padding:'.75rem 1rem', boxShadow:'0 20px 30px rgba(0,0,0,.12)', display:'flex', alignItems:'center', gap:'.5rem', fontSize:'.8125rem', fontWeight:600, color:C.gray800, zIndex:3, whiteSpace:'nowrap' }}>
-                <span className="iq-fb-icon" style={{ fontSize:'1.2rem' }}>📲</span>
+              <div className="iq-fb2" style={{ position: 'absolute', bottom: '22%', left: '-15%', background: '#fff', borderRadius: 12, padding: '.75rem 1rem', boxShadow: '0 20px 30px rgba(0,0,0,.12)', display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: '.8125rem', fontWeight: 600, color: C.gray800, zIndex: 3, whiteSpace: 'nowrap' }}>
+                <span className="iq-fb-icon" style={{ fontSize: '1.2rem' }}></span>
                 <div>
                   <div>WhatsApp Sent!</div>
                   <div className="iq-fb-sub" style={{ fontSize: '.6875rem', color: C.gray500, fontWeight: 400 }}>Order to Ramesh Dist.</div>
@@ -514,29 +516,29 @@ export default function LandingPage() {
       </section>
 
       {/* ── FEATURES ────────────────────────────────────────────────────── */}
-      <section id="features" className="iq-section" style={{ padding:'6rem 0', background:'#F3ECE9', overflow:'hidden' }}>
+      <section id="features" className="iq-section" style={{ padding: '6rem 0', background: '#F3ECE9', overflow: 'hidden' }}>
         <div className="iq-container">
           <div className="iq-fade-up iq-section-header" style={{ textAlign: 'center', maxWidth: 640, margin: '0 auto 4rem' }}>
-            <SectionTag>✨ Core Features</SectionTag>
-            <h2 className="iq-heading-md" style={{ fontFamily:"'Outfit',sans-serif", fontSize:'clamp(1.875rem,4vw,2.75rem)', fontWeight:800, color:C.teal600, lineHeight:1.2, letterSpacing:'-.02em', marginBottom:'1rem' }}>
-              Everything your kirana <span style={{ color:C.teal500 }}>store needs</span>
+            <SectionTag> Core Features</SectionTag>
+            <h2 className="iq-heading-md" style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(1.875rem,4vw,2.75rem)', fontWeight: 800, color: C.teal600, lineHeight: 1.2, letterSpacing: '-.02em', marginBottom: '1rem' }}>
+              Everything your kirana <span style={{ color: C.teal500 }}>store needs</span>
             </h2>
             <p className="iq-subtext" style={{ color: C.gray500, fontSize: '1.0625rem', lineHeight: 1.7 }}>A complete inventory management suite designed specifically for neighborhood kirana stores — fast, simple, and free to run.</p>
           </div>
           <div className="iq-feat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '1.5rem' }}>
             {[
-              { icon:'⚡', bg:C.teal50,  title:'Quick-Tap Sales Entry',       desc:'Log daily sales for Top-25 items with a single tap. Done in under 60 seconds — no complex forms, no keyboard needed.', delay:'iq-d1' },
-              { icon:'🧠', bg:'#eff6ff', title:'Smart AI Forecasting',          desc:'Weighted Moving Average (WMA) with 28-day history, weekend boosts (×1.15) and salary-week multipliers (×1.25).', delay:'iq-d2' },
-              { icon:'🔔', bg:'#fef2f2', title:'Colour-Coded Reorder Alerts',  desc:'Know exactly what to reorder: 🔴 Critical, 🟠 High, 🟡 Medium, 🟢 Low urgency with smart safety-stock calculation.', delay:'iq-d3' },
-              { icon:'📲', bg:C.teal100, title:'1-Tap WhatsApp Orders',         desc:'Generate pre-filled WhatsApp order messages per distributor. One tap sends your entire order — zero typing.', delay:'iq-d1' },
-              { icon:'📂', bg:'#fff7ed', title:'CSV Import from Vyapar',        desc:'Already using Vyapar or Khatabook? Import your weekly CSV export directly — your historical data, instantly integrated.', delay:'iq-d2' },
-              { icon:'📱', bg:C.teal50,  title:'Installable PWA',               desc:'Works like a native app on Android & iOS. Install on your home screen, works offline. No app store, no monthly fees.', delay:'iq-d3' },
+              { icon: '⚡', bg: C.teal50, title: 'Quick-Tap Sales Entry', desc: 'Log daily sales for Top-25 items with a single tap. Done in under 60 seconds — no complex forms, no keyboard needed.', delay: 'iq-d1' },
+              { icon: '🧠', bg: '#eff6ff', title: 'Smart AI Forecasting', desc: 'Weighted Moving Average (WMA) with 28-day history, weekend boosts (×1.15) and salary-week multipliers (×1.25).', delay: 'iq-d2' },
+              { icon: '🔔', bg: '#fef2f2', title: 'Colour-Coded Reorder Alerts', desc: 'Know exactly what to reorder: 🔴 Critical, 🟠 High, 🟡 Medium, 🟢 Low urgency with smart safety-stock calculation.', delay: 'iq-d3' },
+              { icon: '📲', bg: C.teal100, title: '1-Tap WhatsApp Orders', desc: 'Generate pre-filled WhatsApp order messages per distributor. One tap sends your entire order — zero typing.', delay: 'iq-d1' },
+              { icon: '📂', bg: '#fff7ed', title: 'CSV Import from Vyapar', desc: 'Already using Vyapar or Khatabook? Import your weekly CSV export directly — your historical data, instantly integrated.', delay: 'iq-d2' },
+              { icon: '📱', bg: C.teal50, title: 'Installable PWA', desc: 'Works like a native app on Android & iOS. Install on your home screen, works offline. No app store, no monthly fees.', delay: 'iq-d3' },
             ].map(({ icon, bg, title, desc, delay }) => (
               <div key={title} className={`iq-feat-card iq-fade-up ${delay}`}
-                style={{ background:'#fff', border:`1px solid ${C.gray200}`, borderRadius:'1.25rem', padding:'2rem', position:'relative', overflow:'hidden' }}>
-                <div className="iq-feat-icon" style={{ width:52, height:52, borderRadius:14, background:bg, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1.5rem', marginBottom:'1.25rem' }}>{icon}</div>
-                <h3 className="iq-feat-title" style={{ fontFamily:"'Outfit',sans-serif", fontSize:'1.125rem', fontWeight:700, color:C.teal600, marginBottom:'.625rem' }}>{title}</h3>
-                <p className="iq-feat-desc" style={{ color:C.gray500, fontSize:'.9375rem', lineHeight:1.65 }}>{desc}</p>
+                style={{ background: '#fff', border: `1px solid ${C.gray200}`, borderRadius: '1.25rem', padding: '2rem', position: 'relative', overflow: 'hidden' }}>
+                <div className="iq-feat-icon" style={{ width: 52, height: 52, borderRadius: 14, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', marginBottom: '1.25rem' }}>{icon}</div>
+                <h3 className="iq-feat-title" style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.125rem', fontWeight: 700, color: C.teal600, marginBottom: '.625rem' }}>{title}</h3>
+                <p className="iq-feat-desc" style={{ color: C.gray500, fontSize: '.9375rem', lineHeight: 1.65 }}>{desc}</p>
               </div>
             ))}
           </div>
@@ -544,12 +546,12 @@ export default function LandingPage() {
       </section>
 
       {/* ── HOW IT WORKS ────────────────────────────────────────────────── */}
-      <section id="how-it-works" className="iq-section" style={{ padding:'6rem 0', background:`linear-gradient(180deg,${C.gray50} 0%,#fff 100%)`, overflow:'hidden' }}>
+      <section id="how-it-works" className="iq-section" style={{ padding: '6rem 0', background: `linear-gradient(180deg,${C.gray50} 0%,#fff 100%)`, overflow: 'hidden' }}>
         <div className="iq-container">
           <div className="iq-fade-up iq-section-header" style={{ textAlign: 'center', maxWidth: 640, margin: '0 auto 4rem' }}>
-            <SectionTag>🗺️ Process</SectionTag>
-            <h2 className="iq-heading-md" style={{ fontFamily:"'Outfit',sans-serif", fontSize:'clamp(1.875rem,4vw,2.75rem)', fontWeight:800, color:C.teal600, lineHeight:1.2, letterSpacing:'-.02em', marginBottom:'1rem' }}>
-              Up and running in <span style={{ color:C.teal500 }}>4 simple steps</span>
+            <SectionTag> Process</SectionTag>
+            <h2 className="iq-heading-md" style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(1.875rem,4vw,2.75rem)', fontWeight: 800, color: C.teal600, lineHeight: 1.2, letterSpacing: '-.02em', marginBottom: '1rem' }}>
+              Up and running in <span style={{ color: C.teal500 }}>4 simple steps</span>
             </h2>
             <p className="iq-subtext" style={{ color: C.gray500, fontSize: '1.0625rem', lineHeight: 1.7 }}>Designed to be set up once and then get out of your way.</p>
           </div>
@@ -561,11 +563,11 @@ export default function LandingPage() {
               { n: '3', title: 'Get Smart Alerts', desc: 'Nightly at 11 PM the forecasting engine runs and flags low stock with colour-coded urgency.', delay: 'iq-d3' },
               { n: '4', title: 'Order via WhatsApp', desc: 'Review your list, tap "Send via WhatsApp" — a pre-filled message goes straight to your distributor.', delay: 'iq-d4' },
             ].map(({ n, title, desc, delay }) => (
-              <div key={n} className={`iq-step-card iq-fade-up ${delay}`} style={{ display:'flex', flexDirection:'column', alignItems:'center', textAlign:'center', gap:'1rem' }}>
-                <div className="iq-step-num" style={{ width:56, height:56, borderRadius:'50%', background:'#fff', border:`3px solid ${C.teal400}`, display:'flex', alignItems:'center', justifyContent:'center', fontFamily:"'Outfit',sans-serif", fontSize:'1.25rem', fontWeight:800, color:C.teal600, position:'relative', zIndex:1, boxShadow:'0 4px 12px rgba(0,99,124,.2)' }}>{n}</div>
-                <div style={{ minWidth:0 }}>
-                  <h3 className="iq-step-title" style={{ fontFamily:"'Outfit',sans-serif", fontSize:'1rem', fontWeight:700, color:C.teal600, marginBottom:'.35rem' }}>{title}</h3>
-                  <p className="iq-step-desc" style={{ fontSize:'.875rem', color:C.gray500, lineHeight:1.6 }}>{desc}</p>
+              <div key={n} className={`iq-step-card iq-fade-up ${delay}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '1rem' }}>
+                <div className="iq-step-num" style={{ width: 56, height: 56, borderRadius: '50%', background: '#fff', border: `3px solid ${C.teal400}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Outfit',sans-serif", fontSize: '1.25rem', fontWeight: 800, color: C.teal600, position: 'relative', zIndex: 1, boxShadow: '0 4px 12px rgba(0,99,124,.2)' }}>{n}</div>
+                <div style={{ minWidth: 0 }}>
+                  <h3 className="iq-step-title" style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1rem', fontWeight: 700, color: C.teal600, marginBottom: '.35rem' }}>{title}</h3>
+                  <p className="iq-step-desc" style={{ fontSize: '.875rem', color: C.gray500, lineHeight: 1.6 }}>{desc}</p>
                 </div>
               </div>
             ))}
@@ -574,21 +576,21 @@ export default function LandingPage() {
       </section>
 
       {/* ── ALERTS DEMO ─────────────────────────────────────────────────── */}
-      <section id="alerts-demo" className="iq-section" style={{ padding:'6rem 0', background:'#F3ECE9', overflow:'hidden' }}>
+      <section id="alerts-demo" className="iq-section" style={{ padding: '6rem 0', background: '#F3ECE9', overflow: 'hidden' }}>
         <div className="iq-container">
           <div className="iq-alerts-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5rem', alignItems: 'center' }}>
-            <div className="iq-fade-up" style={{ minWidth:0 }}>
-              <div className="iq-alerts-card" style={{ background:C.gray50, border:`1px solid ${C.gray200}`, borderRadius:'1.5rem', padding:'1.5rem', boxShadow:'0 10px 15px -3px rgba(0,99,124,.08)' }}>
-                <div style={{ display:'flex', alignItems:'center', gap:'.75rem', marginBottom:'1.25rem', paddingBottom:'1rem', borderBottom:`1px solid ${C.gray200}` }}>
-                  <span style={{ fontSize:'1.1rem' }}>📋</span>
-                  <span style={{ fontWeight:700, color:C.gray800, fontSize:'.9375rem' }}>Reorder Suggestions</span>
-                  <span style={{ marginLeft:'auto', background:C.teal100, color:C.teal700, fontSize:'.75rem', fontWeight:600, padding:'.25rem .625rem', borderRadius:999, flexShrink:0 }}>4 items</span>
+            <div className="iq-fade-up" style={{ minWidth: 0 }}>
+              <div className="iq-alerts-card" style={{ background: C.gray50, border: `1px solid ${C.gray200}`, borderRadius: '1.5rem', padding: '1.5rem', boxShadow: '0 10px 15px -3px rgba(0,99,124,.08)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', marginBottom: '1.25rem', paddingBottom: '1rem', borderBottom: `1px solid ${C.gray200}` }}>
+                  <span style={{ fontSize: '1.1rem' }}>📋</span>
+                  <span style={{ fontWeight: 700, color: C.gray800, fontSize: '.9375rem' }}>Reorder Suggestions</span>
+                  <span style={{ marginLeft: 'auto', background: C.teal100, color: C.teal700, fontSize: '.75rem', fontWeight: 600, padding: '.25rem .625rem', borderRadius: 999, flexShrink: 0 }}>4 items</span>
                 </div>
                 {[
-                  { bg:'#fff1f2', bc:'#fecdd3', name:'🌾 Aashirvaad Atta 5kg',   meta:'Stock: 2 · Reorder at: 12 · Order: 30u (3 ctn)', ub:'Critical', uc:'#dc2626', ub_bg:'#fee2e2' },
-                  { bg:'#fff7ed', bc:'#fed7aa', name:'🧴 Tata Tea Premium 500g', meta:'Stock: 5 · Reorder at: 10 · Order: 15u (1 ctn)', ub:'High',     uc:'#ea580c', ub_bg:'#ffedd5' },
-                  { bg:'#fefce8', bc:'#fef08a', name:'🍜 Maggi Noodles Pack-10', meta:'Stock: 8 · Reorder at: 12 · Order: 20u (2 ctn)', ub:'Medium',   uc:'#ca8a04', ub_bg:'#fef9c3' },
-                  { bg:C.teal50, bc:C.teal200, name:'🧈 Amul Butter 100g',    meta:'Stock: 14 · Reorder at: 15 · Order: 10u (1 ctn)',ub:'Low',      uc:C.teal700, ub_bg:C.teal100 },
+                  { bg: '#fff1f2', bc: '#fecdd3', name: '🌾 Aashirvaad Atta 5kg', meta: 'Stock: 2 · Reorder at: 12 · Order: 30u (3 ctn)', ub: 'Critical', uc: '#dc2626', ub_bg: '#fee2e2' },
+                  { bg: '#fff7ed', bc: '#fed7aa', name: '🧴 Tata Tea Premium 500g', meta: 'Stock: 5 · Reorder at: 10 · Order: 15u (1 ctn)', ub: 'High', uc: '#ea580c', ub_bg: '#ffedd5' },
+                  { bg: '#fefce8', bc: '#fef08a', name: '🍜 Maggi Noodles Pack-10', meta: 'Stock: 8 · Reorder at: 12 · Order: 20u (2 ctn)', ub: 'Medium', uc: '#ca8a04', ub_bg: '#fef9c3' },
+                  { bg: C.teal50, bc: C.teal200, name: '🧈 Amul Butter 100g', meta: 'Stock: 14 · Reorder at: 15 · Order: 10u (1 ctn)', ub: 'Low', uc: C.teal700, ub_bg: C.teal100 },
                 ].map(({ bg, bc, name, meta, ub, uc, ub_bg }) => (
                   <div key={name} className="iq-alert-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.75rem', padding: '.875rem 1rem', borderRadius: '.875rem', marginBottom: '.625rem', border: `1px solid ${bc}`, background: bg }}>
                     <div style={{ minWidth: 0, flex: 1 }}>
@@ -605,9 +607,9 @@ export default function LandingPage() {
               </div>
             </div>
             <div className="iq-fade-up iq-d2" style={{ minWidth: 0 }}>
-              <SectionTag>🔴 Smart Alerts</SectionTag>
-              <h2 className="iq-heading-md" style={{ fontFamily:"'Outfit',sans-serif", fontSize:'clamp(1.875rem,4vw,2.5rem)', fontWeight:800, color:C.teal600, lineHeight:1.2, letterSpacing:'-.02em', marginBottom:'1rem' }}>
-                Know <span style={{ color:C.teal500 }}>exactly</span> what<br />to order, and when
+              <SectionTag> Smart Alerts</SectionTag>
+              <h2 className="iq-heading-md" style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(1.875rem,4vw,2.5rem)', fontWeight: 800, color: C.teal600, lineHeight: 1.2, letterSpacing: '-.02em', marginBottom: '1rem' }}>
+                Know <span style={{ color: C.teal500 }}>exactly</span> what<br />to order, and when
               </h2>
               <p className="iq-subtext" style={{ color: C.gray500, fontSize: '1.0625rem', lineHeight: 1.7, marginBottom: '1.75rem' }}>
                 InventIQ&apos;s forecasting engine runs every night at 11 PM IST and generates prioritised reorder suggestions based on your actual sales patterns — not guesswork.
@@ -631,15 +633,15 @@ export default function LandingPage() {
       </section>
 
       {/* ── FORECASTING ENGINE ──────────────────────────────────────────── */}
-      <section id="forecasting" className="iq-section" style={{ padding:'6rem 0', background:`linear-gradient(135deg,${C.teal950} 0%,${C.teal900} 100%)`, position:'relative', overflow:'hidden' }}>
+      <section id="forecasting" className="iq-section" style={{ padding: '6rem 0', background: `linear-gradient(135deg,${C.teal950} 0%,${C.teal900} 100%)`, position: 'relative', overflow: 'hidden' }}>
         <div className="iq-container">
           <div className="iq-forecast-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5rem', alignItems: 'center' }}>
             <div className="iq-fade-up" style={{ minWidth: 0 }}>
-              <SectionTagDark>🧠 Under the Hood</SectionTagDark>
+              <SectionTagDark> Under the Hood</SectionTagDark>
               <h2 className="iq-heading-md" style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(1.875rem,4vw,2.5rem)', fontWeight: 800, color: '#fff', lineHeight: 1.2, letterSpacing: '-.02em', marginBottom: '.75rem' }}>
                 The Forecasting<br />Engine Explained
               </h2>
-              <p className="iq-subtext" style={{ color:'rgba(255,255,255,.65)', fontSize:'1.0625rem', lineHeight:1.7, marginBottom:'2rem' }}>
+              <p className="iq-subtext" style={{ color: 'rgba(255,255,255,.65)', fontSize: '1.0625rem', lineHeight: 1.7, marginBottom: '2rem' }}>
                 Our Weighted Moving Average algorithm is purpose-built for kirana stores — accounting for seasonal patterns, salary weeks, and lead times.
               </p>
               <Link to={isLoggedIn ? '/dashboard' : '/register'} className="iq-btn-primary iq-forecast-cta" style={btnPrimary}>
@@ -656,9 +658,9 @@ export default function LandingPage() {
                 ['6', 'If currentStock ≤ reorderPoint → generate urgency-ranked suggestion'],
                 ['7', 'Order qty rounded up to nearest pack/carton → sent via WhatsApp'],
               ].map(([n, text]) => (
-                <div key={n} className="iq-forecast-step" style={{ display:'flex', alignItems:'flex-start', gap:'1rem', padding:'1.125rem', borderRadius:'1rem', background:'rgba(255,255,255,.05)', border:'1px solid rgba(255,255,255,.08)' }}>
-                  <div style={{ width:32, height:32, borderRadius:8, background:'rgba(236,103,69,.18)', color:C.accent, fontWeight:700, fontSize:'.875rem', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>{n}</div>
-                  <div className="iq-forecast-text" style={{ fontSize:'.9375rem', color:'rgba(255,255,255,.75)', lineHeight:1.6, minWidth:0, overflowWrap:'anywhere', wordBreak:'break-word' }} dangerouslySetInnerHTML={{ __html: text.replace(/(Weighted Moving Average|seasonal multipliers|Safety Stock|Reorder Point|currentStock ≤ reorderPoint|rounded up|last 28 days)/g, '<strong style="color:#fff">$1</strong>') }} />
+                <div key={n} className="iq-forecast-step" style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', padding: '1.125rem', borderRadius: '1rem', background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.08)' }}>
+                  <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(236,103,69,.18)', color: C.accent, fontWeight: 700, fontSize: '.875rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{n}</div>
+                  <div className="iq-forecast-text" style={{ fontSize: '.9375rem', color: 'rgba(255,255,255,.75)', lineHeight: 1.6, minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' }} dangerouslySetInnerHTML={{ __html: text.replace(/(Weighted Moving Average|seasonal multipliers|Safety Stock|Reorder Point|currentStock ≤ reorderPoint|rounded up|last 28 days)/g, '<strong style="color:#fff">$1</strong>') }} />
                 </div>
               ))}
             </div>
@@ -667,14 +669,14 @@ export default function LandingPage() {
       </section>
 
       {/* ── CTA ─────────────────────────────────────────────────────────── */}
-      <section id="cta" className="iq-section" style={{ padding:'6rem 0', background:`linear-gradient(135deg,${C.teal700} 0%,${C.teal600} 50%,${C.teal400} 100%)`, position:'relative', overflow:'hidden' }}>
-        <div style={{ position:'absolute', width:600, height:600, borderRadius:'50%', background:'rgba(255,255,255,.06)', top:-200, right:-200 }} />
-        <div className="iq-container" style={{ position:'relative', zIndex:1 }}>
-          <div className="iq-fade-up" style={{ textAlign:'center' }}>
-            <h2 className="iq-heading-lg" style={{ fontFamily:"'Outfit',sans-serif", fontSize:'clamp(2rem,5vw,3.25rem)', fontWeight:900, color:'#fff', lineHeight:1.15, letterSpacing:'-.02em', marginBottom:'1.25rem' }}>
+      <section id="cta" className="iq-section" style={{ padding: '6rem 0', background: `linear-gradient(135deg,${C.teal700} 0%,${C.teal600} 50%,${C.teal400} 100%)`, position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', width: 600, height: 600, borderRadius: '50%', background: 'rgba(255,255,255,.06)', top: -200, right: -200 }} />
+        <div className="iq-container" style={{ position: 'relative', zIndex: 1 }}>
+          <div className="iq-fade-up" style={{ textAlign: 'center' }}>
+            <h2 className="iq-heading-lg" style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(2rem,5vw,3.25rem)', fontWeight: 900, color: '#fff', lineHeight: 1.15, letterSpacing: '-.02em', marginBottom: '1.25rem' }}>
               Ready to take control<br />of your inventory?
             </h2>
-            <p className="iq-subtext" style={{ fontSize:'1.125rem', color:'rgba(255,255,255,.8)', maxWidth:520, margin:'0 auto 2.5rem', lineHeight:1.7 }}>
+            <p className="iq-subtext" style={{ fontSize: '1.125rem', color: 'rgba(255,255,255,.8)', maxWidth: 520, margin: '0 auto 2.5rem', lineHeight: 1.7 }}>
               Set up in minutes, runs free forever. Never run out of stock again.
             </p>
             <div className="iq-cta-actions" style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -686,7 +688,7 @@ export default function LandingPage() {
               ) : (
                 <>
                   <Link to="/register" className="iq-btn-white" style={btnWhite}>
-                    <img src="/icon.svg" alt="" style={{ width: 19, height: 19, borderRadius: 5, flexShrink: 0 }} />
+                    {/* <img src="/icon.svg" alt="" style={{ width: 19, height: 19, borderRadius: 5, flexShrink: 0 }} /> */}
                     Launch InventIQ Free
                   </Link>
                   <Link to="/login" className="iq-btn-ghost" style={btnGhost}>Already have an account? Login →</Link>
