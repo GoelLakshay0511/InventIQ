@@ -168,7 +168,6 @@ export default function InvoiceOcrModal({ isOpen, onClose }) {
               <input
                 type="file"
                 accept="image/*,.txt,.csv"
-                capture="environment"
                 id="invoice-photo-input"
                 className="hidden"
                 onChange={handleFileChange}
