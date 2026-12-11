@@ -129,24 +129,48 @@ export default function ProductsPage() {
   const [form, setForm] = useState(emptyForm);
   const [editForm, setEditForm] = useState(emptyForm);
 
-  // Automatically open modal if redirected from Dashboard quick-action (?action=add or ?filter=expiring)
-  useEffect(() => {
-    if (searchParams.get('action') === 'add' || searchParams.get('new') === '1') {
-      setShowModal(true);
-      setSearchParams({}, { replace: true });
-    } else if (searchParams.get('filter') === 'expiring') {
-      setExpiringOnly(true);
-      setSearchParams({}, { replace: true });
-    }
-  }, [searchParams, setSearchParams]);
-
   // Search & Filter states
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [topSellersOnly, setTopSellersOnly] = useState(false);
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [expiringOnly, setExpiringOnly] = useState(false);
+  const [deadStockOnly, setDeadStockOnly] = useState(false);
   const [viewMode, setViewMode] = useState('compact'); // 'compact' or 'cards'
+
+  // Automatically open modal or apply URL filters (?action=add, ?filter=expiring|dead-stock|low-stock, ?q=...)
+  useEffect(() => {
+    const q = searchParams.get('q');
+    const action = searchParams.get('action');
+    const isNew = searchParams.get('new');
+    const filter = searchParams.get('filter');
+
+    if (q) {
+      setSearch(q);
+      setSearchParams({}, { replace: true });
+    } else if (action === 'add' || isNew === '1') {
+      setShowModal(true);
+      setSearchParams({}, { replace: true });
+    } else if (filter === 'expiring') {
+      setExpiringOnly(true);
+      setLowStockOnly(false);
+      setTopSellersOnly(false);
+      setDeadStockOnly(false);
+      setSearchParams({}, { replace: true });
+    } else if (filter === 'dead-stock') {
+      setDeadStockOnly(true);
+      setExpiringOnly(false);
+      setLowStockOnly(false);
+      setTopSellersOnly(false);
+      setSearchParams({}, { replace: true });
+    } else if (filter === 'low-stock') {
+      setLowStockOnly(true);
+      setDeadStockOnly(false);
+      setExpiringOnly(false);
+      setTopSellersOnly(false);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   /* ── Fetch products & distributors ─────────────────────────────────────── */
   const { data: products = [], isLoading } = useQuery({
@@ -167,8 +191,20 @@ export default function ProductsPage() {
     },
   });
 
+  const { data: deadStockData } = useQuery({
+    queryKey: ['dead-stock'],
+    queryFn: async () => {
+      const res = await apiClient.get('/products/dead-stock');
+      return res.data?.data || res.data || { items: [], count: 0 };
+    },
+    staleTime: 60_000,
+  });
+
   const safeProducts = Array.isArray(products) ? products : [];
   const safeDistributors = Array.isArray(distributors) ? distributors : [];
+  const deadStockItems = Array.isArray(deadStockData?.items) ? deadStockData.items : [];
+  const deadStockIds = new Set(deadStockItems.map((i) => i._id));
+  const deadStockCount = deadStockData?.count ?? deadStockIds.size;
 
   /* ── Add product mutation ───────────────────────────────────────────────── */
   const addProduct = useMutation({
@@ -420,8 +456,9 @@ export default function ProductsPage() {
       const meta = getProductExpiryMeta(p);
       return meta.soonestDaysLeft !== null && meta.soonestDaysLeft <= 30;
     })();
+    const matchesDeadStock = !deadStockOnly || deadStockIds.has(p._id);
 
-    return matchesSearch && matchesCategory && matchesTopSeller && matchesLowStock && matchesExpiring;
+    return matchesSearch && matchesCategory && matchesTopSeller && matchesLowStock && matchesExpiring && matchesDeadStock;
   });
 
   // Extract available distinct categories from current catalog
@@ -436,9 +473,11 @@ export default function ProductsPage() {
       {/* ── Header ──────────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between flex-wrap gap-2.5 fade-up fade-up-d0">
         <div>
-          <h2 className="text-xl md:text-2xl font-bold text-gray-900 tracking-tight" style={{ fontFamily: "'Plus Jakarta Sans', Inter, sans-serif" }}>Products</h2>
-          <p className="text-xs md:text-sm text-gray-400 mt-0.5 font-medium">
-            {filteredProducts.length} of {safeProducts.length} products · your complete FMCG catalog
+          <h2 className="text-xl md:text-2xl font-bold text-[#041C3A] tracking-tight font-heading">
+            Inventory &amp; Stock
+          </h2>
+          <p className="text-xs md:text-sm text-slate-500 mt-0.5 font-medium">
+            {filteredProducts.length} of {safeProducts.length} products · batches, expiry &amp; margins
           </p>
         </div>
         {/* Action Buttons */}
@@ -448,8 +487,8 @@ export default function ProductsPage() {
             className="btn-outline flex items-center gap-1.5 text-xs py-2 px-3 font-semibold bg-white rounded-xl"
             title="Scan wholesale supplier bill or delivery challan via OCR"
           >
-            <Camera size={15} className="text-primary-600" />
-            <span className="hidden sm:inline">Scan Invoice</span>
+            <Camera size={15} className="text-[#007AFF]" />
+            <span className="hidden sm:inline">Scan Bill</span>
             <span className="sm:hidden">Scan</span>
           </button>
           <button
@@ -464,21 +503,21 @@ export default function ProductsPage() {
 
       {/* ── Desktop KPI Summary Strip (Web View) ────────────────────────────── */}
       <div className="hidden md:grid grid-cols-4 gap-3.5">
-        <div className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Total SKUs</p>
-            <p className="text-2xl font-black text-gray-900 mt-0.5 nums">{safeProducts.length}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total SKUs</p>
+            <p className="text-2xl font-black text-[#041C3A] mt-0.5 nums">{safeProducts.length}</p>
           </div>
-          <span className="text-xs font-semibold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-lg">Catalog</span>
+          <span className="text-xs font-semibold text-[#007AFF] bg-[#EEF5FF] px-2.5 py-1 rounded-lg">Catalog</span>
         </div>
-        <div className="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Total Units</p>
-            <p className="text-2xl font-black text-gray-900 mt-0.5 nums">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Units</p>
+            <p className="text-2xl font-black text-[#041C3A] mt-0.5 nums">
               {safeProducts.reduce((s, p) => s + (p.currentStock || 0), 0).toLocaleString('en-IN')}
             </p>
           </div>
-          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">In Stock</span>
+          <span className="text-xs font-semibold text-[#15803D] bg-[#DCFCE7] px-2.5 py-1 rounded-lg">In Stock</span>
         </div>
         <button
           type="button"
@@ -486,18 +525,19 @@ export default function ProductsPage() {
             setLowStockOnly((v) => !v);
             setExpiringOnly(false);
             setTopSellersOnly(false);
+            setDeadStockOnly(false);
           }}
-          className={`text-left rounded-2xl border p-4 shadow-2xs flex items-center justify-between transition-all ${
-            lowStockOnly ? 'bg-amber-50 border-amber-300 ring-2 ring-amber-200' : 'bg-white border-gray-200/80 hover:border-amber-200'
+          className={`text-left rounded-2xl border p-4 shadow-sm flex items-center justify-between transition-all ${
+            lowStockOnly ? 'bg-[#FEF3C7]/40 border-[#F59E0B] ring-2 ring-amber-200' : 'bg-white border-slate-100 hover:border-amber-200'
           }`}
         >
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Low Stock</p>
-            <p className={`text-2xl font-black mt-0.5 nums ${lowStockCount > 0 ? 'text-amber-600' : 'text-gray-900'}`}>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Low Stock</p>
+            <p className={`text-2xl font-black mt-0.5 nums ${lowStockCount > 0 ? 'text-[#B45309]' : 'text-[#041C3A]'}`}>
               {lowStockCount}
             </p>
           </div>
-          <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg">Reorder</span>
+          <span className="text-xs font-semibold text-[#B45309] bg-[#FEF3C7] px-2.5 py-1 rounded-lg">Reorder</span>
         </button>
         <button
           type="button"
@@ -505,18 +545,19 @@ export default function ProductsPage() {
             setExpiringOnly((v) => !v);
             setLowStockOnly(false);
             setTopSellersOnly(false);
+            setDeadStockOnly(false);
           }}
-          className={`text-left rounded-2xl border p-4 shadow-2xs flex items-center justify-between transition-all ${
-            expiringOnly ? 'bg-rose-50 border-rose-300 ring-2 ring-rose-200' : 'bg-white border-gray-200/80 hover:border-rose-200'
+          className={`text-left rounded-2xl border p-4 shadow-sm flex items-center justify-between transition-all ${
+            expiringOnly ? 'bg-[#FEE2E2]/40 border-red-300 ring-2 ring-red-200' : 'bg-white border-slate-100 hover:border-red-200'
           }`}
         >
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Expiring ≤30d</p>
-            <p className={`text-2xl font-black mt-0.5 nums ${expiringCount > 0 ? 'text-rose-600' : 'text-gray-900'}`}>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Expiring ≤30d</p>
+            <p className={`text-2xl font-black mt-0.5 nums ${expiringCount > 0 ? 'text-[#B91C1C]' : 'text-[#041C3A]'}`}>
               {expiringCount}
             </p>
           </div>
-          <span className="text-xs font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg">FEFO</span>
+          <span className="text-xs font-semibold text-[#B91C1C] bg-[#FEE2E2] px-2.5 py-1 rounded-lg">FEFO</span>
         </button>
       </div>
 
@@ -588,12 +629,13 @@ export default function ProductsPage() {
               setLowStockOnly(false);
               setTopSellersOnly(false);
               setExpiringOnly(false);
+              setDeadStockOnly(false);
               setSelectedCategory('ALL');
             }}
-            className={`text-xs px-2.5 py-1 rounded-xl font-bold shrink-0 border transition-all ${
-              !lowStockOnly && !topSellersOnly && !expiringOnly && selectedCategory === 'ALL'
-                ? 'bg-gray-900 text-white border-gray-900'
-                : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+            className={`text-xs px-3 py-1.5 rounded-xl font-bold shrink-0 border transition-all ${
+              !lowStockOnly && !topSellersOnly && !expiringOnly && !deadStockOnly && selectedCategory === 'ALL'
+                ? 'bg-[#041C3A] text-white border-[#041C3A]'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
             }`}
           >
             All ({safeProducts.length})
@@ -606,18 +648,19 @@ export default function ProductsPage() {
               if (!expiringOnly) {
                 setLowStockOnly(false);
                 setTopSellersOnly(false);
+                setDeadStockOnly(false);
               }
             }}
-            className={`text-xs px-2.5 py-1 rounded-xl font-bold shrink-0 border flex items-center gap-1 transition-all ${
+            className={`text-xs px-3 py-1.5 rounded-xl font-bold shrink-0 border flex items-center gap-1 transition-all ${
               expiringOnly
-                ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                ? 'bg-[#B91C1C] text-white border-[#B91C1C] shadow-xs'
                 : expiringCount > 0
-                ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                : 'bg-white text-gray-500 border-gray-200'
+                ? 'bg-[#FEE2E2] text-[#B91C1C] border-red-200 hover:brightness-95'
+                : 'bg-white text-slate-500 border-slate-200'
             }`}
           >
-            <Clock size={12} className={expiringOnly ? 'text-white' : 'text-rose-500'} />
-            <span>Expiring ({expiringCount})</span>
+            <Clock size={12} className={expiringOnly ? 'text-white' : 'text-[#B91C1C]'} />
+            <span>Near Expiry ({expiringCount})</span>
           </button>
 
           <button
@@ -627,18 +670,41 @@ export default function ProductsPage() {
               if (!lowStockOnly) {
                 setTopSellersOnly(false);
                 setExpiringOnly(false);
+                setDeadStockOnly(false);
               }
             }}
-            className={`text-xs px-2.5 py-1 rounded-xl font-bold shrink-0 border flex items-center gap-1 transition-all ${
+            className={`text-xs px-3 py-1.5 rounded-xl font-bold shrink-0 border flex items-center gap-1 transition-all ${
               lowStockOnly
-                ? 'bg-red-500 text-white border-red-500 shadow-xs'
+                ? 'bg-[#B45309] text-white border-[#B45309] shadow-xs'
                 : lowStockCount > 0
-                ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100'
-                : 'bg-white text-gray-500 border-gray-200'
+                ? 'bg-[#FEF3C7] text-[#B45309] border-amber-200 hover:brightness-95'
+                : 'bg-white text-slate-500 border-slate-200'
             }`}
           >
-            <AlertTriangle size={12} className={lowStockOnly ? 'text-white' : 'text-red-500'} />
+            <AlertTriangle size={12} className={lowStockOnly ? 'text-white' : 'text-[#B45309]'} />
             <span>Low Stock ({lowStockCount})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDeadStockOnly(!deadStockOnly);
+              if (!deadStockOnly) {
+                setLowStockOnly(false);
+                setExpiringOnly(false);
+                setTopSellersOnly(false);
+              }
+            }}
+            className={`text-xs px-3 py-1.5 rounded-xl font-bold shrink-0 border flex items-center gap-1 transition-all ${
+              deadStockOnly
+                ? 'bg-[#007AFF] text-white border-[#007AFF] shadow-xs'
+                : deadStockCount > 0
+                ? 'bg-[#EEF5FF] text-[#007AFF] border-[#DBEAFE] hover:bg-[#DBEAFE]'
+                : 'bg-white text-slate-500 border-slate-200'
+            }`}
+          >
+            <Layers size={12} className={deadStockOnly ? 'text-white' : 'text-[#007AFF]'} />
+            <span>Dead Stock 30d+ ({deadStockCount})</span>
           </button>
 
           <button
@@ -648,12 +714,13 @@ export default function ProductsPage() {
               if (!topSellersOnly) {
                 setLowStockOnly(false);
                 setExpiringOnly(false);
+                setDeadStockOnly(false);
               }
             }}
-            className={`text-xs px-2.5 py-1 rounded-xl font-bold shrink-0 border flex items-center gap-1 transition-all ${
+            className={`text-xs px-3 py-1.5 rounded-xl font-bold shrink-0 border flex items-center gap-1 transition-all ${
               topSellersOnly
-                ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
-                : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                ? 'bg-[#041C3A] text-white border-[#041C3A] shadow-xs'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
             }`}
           >
             <Star size={12} className={topSellersOnly ? 'fill-white text-white' : 'text-amber-500'} />
@@ -685,7 +752,7 @@ export default function ProductsPage() {
           <p className="text-4xl mb-3">🔍</p>
           <p className="font-semibold text-gray-600 text-sm">No products match your search.</p>
           <p className="text-xs text-gray-400 mt-1">Try clearing your filters or search terms.</p>
-          {(search || selectedCategory !== 'ALL' || topSellersOnly || lowStockOnly || expiringOnly) && (
+          {(search || selectedCategory !== 'ALL' || topSellersOnly || lowStockOnly || expiringOnly || deadStockOnly) && (
             <button
               onClick={() => {
                 setSearch('');
@@ -693,6 +760,7 @@ export default function ProductsPage() {
                 setTopSellersOnly(false);
                 setLowStockOnly(false);
                 setExpiringOnly(false);
+                setDeadStockOnly(false);
               }}
               className="btn-outline text-xs mt-4 py-1.5 px-3"
             >
@@ -734,13 +802,21 @@ export default function ProductsPage() {
                         </div>
                       </div>
 
-                      {/* Price & Stock Badge on Right */}
+                      {/* Price, Cost & Margin Badge on Right */}
                       <div className="text-right shrink-0">
                         {p.sellingPrice ? (
-                          <div className="font-black text-gray-900 text-sm">₹{p.sellingPrice}</div>
+                          <div className="font-black text-[#041C3A] text-sm nums">₹{p.sellingPrice}</div>
                         ) : null}
-                        <div className={`text-[10px] font-bold mt-0.5 ${isLow ? 'text-red-500' : 'text-emerald-600'}`}>
-                          {isLow ? '⚠️ LOW' : 'In Stock'}
+                        {p.costPrice > 0 && p.sellingPrice > 0 && (
+                          <div className="text-[10px] text-slate-500 nums">
+                            Cost ₹{p.costPrice} ·{' '}
+                            <span className="font-bold text-[#15803D]">
+                              {Math.round(((p.sellingPrice - p.costPrice) / p.sellingPrice) * 100)}%M
+                            </span>
+                          </div>
+                        )}
+                        <div className={`text-[10px] font-bold mt-0.5 ${isLow ? 'text-[#B91C1C]' : 'text-[#15803D]'}`}>
+                          {isLow ? 'Low Stock' : 'In Stock'}
                         </div>
                       </div>
                     </div>
@@ -964,36 +1040,39 @@ export default function ProductsPage() {
           )}
 
           {/* ── Desktop Table (Simple, Shopkeeper-Friendly Web View) ─────────── */}
-          <div className="hidden md:block overflow-x-auto rounded-2xl border border-gray-200/80 bg-white shadow-xs">
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-100 bg-white shadow-sm">
             <table className="min-w-full text-sm">
-              <thead className="bg-gray-50/90 border-b border-gray-200/80">
+              <thead className="bg-[#F5F7FA] border-b border-slate-200/80">
                 <tr>
-                  {['Product', 'Stock', 'Expiry', 'Price', 'Actions'].map((h) => (
+                  {['Product', 'Stock', 'Expiry / Batches', 'Cost & Selling', 'Margin', 'Actions'].map((h) => (
                     <th
                       key={h}
-                      className="px-4 py-3 text-left text-[11px] font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap"
+                      className="px-4 py-3 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-slate-100">
                 {filteredProducts.map((p) => {
                   const isLow = p.currentStock <= p.reorderPoint;
                   const expMeta = getProductExpiryMeta(p);
                   const sortedBatches = sortBatchesFEFO(p.batches);
                   const soonestBatch = sortedBatches[0];
+                  const hasPrices = p.sellingPrice > 0 && p.costPrice > 0;
+                  const marginRs = hasPrices ? p.sellingPrice - p.costPrice : null;
+                  const marginPct = hasPrices ? Math.round((marginRs / p.sellingPrice) * 100) : null;
 
                   const isUrgentExp = expMeta.soonestDaysLeft !== null && expMeta.soonestDaysLeft <= 30;
                   const expBadgeClass =
                     expMeta.status === 'expired'
-                      ? 'bg-red-50 text-red-700 border-red-200'
+                      ? 'bg-[#FEE2E2] text-[#B91C1C] border-red-200'
                       : expMeta.status === 'critical'
-                      ? 'bg-orange-50 text-orange-800 border-orange-200'
+                      ? 'bg-[#FEF3C7] text-[#B45309] border-amber-200'
                       : expMeta.status === 'warning'
-                      ? 'bg-amber-50 text-amber-800 border-amber-200'
-                      : 'bg-gray-50 text-gray-600 border-gray-200';
+                      ? 'bg-[#FEF3C7] text-[#B45309] border-amber-200'
+                      : 'bg-[#F5F7FA] text-slate-600 border-slate-200';
 
                   const expText = isUrgentExp
                     ? expMeta.soonestDaysLeft < 0
@@ -1006,28 +1085,33 @@ export default function ProductsPage() {
                     : 'Set Expiry';
 
                   return (
-                    <tr key={p._id} className="hover:bg-slate-50/70 transition-colors">
+                    <tr key={p._id} className="hover:bg-[#F8FBFF]/60 transition-colors">
                       {/* Product + Category */}
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">{p.name}</span>
+                          <span className="font-semibold text-[#041C3A]">{p.name}</span>
                           {p.isTopSeller && (
-                            <span className="inline-flex items-center gap-0.5 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full font-bold">
+                            <span className="inline-flex items-center gap-0.5 text-[10px] bg-[#FEF3C7] text-[#B45309] px-1.5 py-0.5 rounded-full font-bold">
                               <Star size={9} fill="currentColor" /> Top
                             </span>
                           )}
+                          {deadStockIds.has(p._id) && (
+                            <span className="inline-flex items-center text-[10px] bg-[#EEF5FF] text-[#007AFF] px-1.5 py-0.5 rounded-full font-bold">
+                              30d+ Idle
+                            </span>
+                          )}
                         </div>
-                        <span className="text-xs text-gray-400">{p.category || 'Other'}</span>
+                        <span className="text-xs text-slate-400">{p.category || 'Other'}</span>
                       </td>
 
                       {/* Stock */}
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
-                          <span className={`font-bold nums ${isLow ? 'text-red-600' : 'text-gray-900'}`}>
+                          <span className={`font-bold nums ${isLow ? 'text-[#B91C1C]' : 'text-[#041C3A]'}`}>
                             {p.currentStock} {p.unit || ''}
                           </span>
                           {isLow && (
-                            <span className="text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 px-1.5 py-0.5 rounded">
+                            <span className="text-[10px] font-bold bg-[#FEE2E2] text-[#B91C1C] px-1.5 py-0.5 rounded-full">
                               Low
                             </span>
                           )}
@@ -1054,9 +1138,33 @@ export default function ProductsPage() {
                         </button>
                       </td>
 
-                      {/* Price */}
-                      <td className="px-4 py-3 font-semibold text-gray-800 nums whitespace-nowrap">
-                        {p.sellingPrice ? `₹${p.sellingPrice}` : '—'}
+                      {/* Cost & Selling */}
+                      <td className="px-4 py-3 nums whitespace-nowrap">
+                        <div className="font-bold text-[#041C3A]">
+                          {p.sellingPrice ? `₹${p.sellingPrice}` : '—'}
+                        </div>
+                        {p.costPrice > 0 && (
+                          <div className="text-[11px] text-slate-400">Cost ₹{p.costPrice}</div>
+                        )}
+                      </td>
+
+                      {/* Margin */}
+                      <td className="px-4 py-3 whitespace-nowrap nums">
+                        {marginPct !== null ? (
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold ${
+                              marginPct >= 15
+                                ? 'bg-[#DCFCE7] text-[#15803D]'
+                                : marginPct >= 8
+                                ? 'bg-[#EEF5FF] text-[#007AFF]'
+                                : 'bg-[#FEF3C7] text-[#B45309]'
+                            }`}
+                          >
+                            {marginPct}% (+₹{marginRs.toFixed(0)})
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
                       </td>
 
                       {/* Actions */}
@@ -1608,9 +1716,9 @@ export default function ProductsPage() {
       )}
 
       <style>{`
-        .label-sm { display:block; font-size:.75rem; font-weight:500; color:#4A413D; margin-bottom:.25rem; }
-        .input-field { width:100%; border:1px solid #D7CBC5; border-radius:.5rem; padding:.5rem .75rem; font-size:.875rem; outline:none; }
-        .input-field:focus { outline:none; border-color:#00637C; box-shadow:0 0 0 2px #D4EAF1; }
+        .label-sm { display:block; font-size:.75rem; font-weight:600; color:#041C3A; margin-bottom:.25rem; }
+        .input-field { width:100%; border:1px solid #E2E8F0; border-radius:.625rem; padding:.5rem .75rem; font-size:.875rem; outline:none; }
+        .input-field:focus { outline:none; border-color:#007AFF; box-shadow:0 0 0 3px rgba(0,122,255,0.14); }
       `}</style>
     </div>
   );

@@ -11,7 +11,6 @@ import {
   Eye,
   EyeOff,
   Check,
-  Sparkles,
   User,
   Phone,
   MapPin,
@@ -187,27 +186,27 @@ export default function SettingsPage() {
         </div>
 
         {/* Global Cloud Synced Status Pill */}
-        <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold shrink-0">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] text-xs font-semibold shrink-0">
+          <span className="w-2 h-2 rounded-full bg-[#15803D] animate-pulse"></span>
           <span>Cloud Synced</span>
         </div>
       </div>
 
       {/* ── Segmented Tabs Navigation (Equal 4-Column Grid) ──────────────────── */}
-      <div className="grid grid-cols-4 gap-1 p-1 bg-gray-200/70 rounded-xl w-full">
+      <div className="grid grid-cols-4 gap-1 p-1 bg-white border border-slate-100 shadow-xs rounded-2xl w-full">
         {TABS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
           return (
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1 rounded-lg font-bold text-xs transition-all duration-150 select-none ${
+              className={`flex items-center justify-center gap-1 sm:gap-1.5 py-2.5 px-1 rounded-xl font-bold text-xs transition-all duration-150 select-none ${
                 isActive
-                  ? 'bg-white text-primary-700 shadow-xs'
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? 'bg-[#EEF5FF] text-[#007AFF]'
+                  : 'text-slate-500 hover:text-[#041C3A]'
               }`}
             >
-              <Icon size={14} className={isActive ? 'text-primary-600 shrink-0' : 'text-gray-400 shrink-0'} />
+              <Icon size={14} className={isActive ? 'text-[#007AFF] shrink-0' : 'text-slate-400 shrink-0'} />
               <span className="truncate">{label}</span>
             </button>
           );
@@ -218,9 +217,9 @@ export default function SettingsPage() {
       {activeTab === 'store' && (
         <div className="space-y-4 w-full min-w-0">
           {/* Identity & Status Hero Card */}
-          <div className="card p-3.5 sm:p-5 bg-gradient-to-br from-white to-gray-50 border border-gray-200/80 w-full min-w-0">
+          <div className="card p-4 sm:p-5 bg-white border border-slate-100 w-full min-w-0">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-xl bg-gradient-to-tr from-[#00637C] to-[#147C9B] flex items-center justify-center text-white font-black text-lg sm:text-xl shadow-xs shrink-0">
+              <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-gradient-to-tr from-[#021D3A] to-[#007AFF] flex items-center justify-center text-white font-black text-lg sm:text-xl shadow-xs shrink-0">
                 {form.storeName ? form.storeName.charAt(0).toUpperCase() : 'K'}
               </div>
               <div className="min-w-0 flex-1">
@@ -314,13 +313,13 @@ export default function SettingsPage() {
       {/* ── Tab 2: Forecasting Engine ─────────────────────────────────────────── */}
       {activeTab === 'inventory' && (
         <div className="space-y-4 w-full min-w-0">
-          <div className="p-3 bg-gradient-to-r from-[#EDF6F9] via-[#D4EAF1]/50 to-[#EDF6F9] rounded-2xl border border-[#A4D2E0] flex items-start gap-2.5">
-            <div className="p-1.5 bg-[#00637C] text-white rounded-lg shadow-xs shrink-0 mt-0.5">
-              <Sparkles size={15} />
+          <div className="p-3.5 bg-[#EEF5FF] rounded-2xl border border-[#DBEAFE] flex items-start gap-2.5">
+            <div className="p-1.5 bg-[#007AFF] text-white rounded-xl shadow-xs shrink-0 mt-0.5">
+              <Sliders size={15} />
             </div>
             <div>
-              <h4 className="font-bold text-gray-900 text-xs sm:text-sm">Kirana Inventory Forecasting Logic</h4>
-              <p className="text-[11px] text-gray-600 mt-0.5 leading-relaxed">
+              <h4 className="font-bold text-[#041C3A] text-xs sm:text-sm">Kirana Inventory Forecasting Logic</h4>
+              <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
                 Tells the intelligence engine how early to suggest reordering before shelves run out.
               </p>
             </div>
@@ -482,12 +481,12 @@ export default function SettingsPage() {
                 <div className="text-[10px] text-gray-400">{form.safetyStockDays} days buffer</div>
               </div>
 
-              <div className="bg-gradient-to-tr from-[#00637C] to-[#004F64] p-2.5 rounded-xl text-white shadow-2xs">
-                <div className="text-[9px] uppercase font-bold text-[#D4EAF1]">Reorder At</div>
-                <div className="text-sm sm:text-base font-black mt-0.5">
+              <div className="bg-gradient-to-tr from-[#021D3A] to-[#007AFF] p-2.5 rounded-xl text-white shadow-xs">
+                <div className="text-[9px] uppercase font-bold text-blue-100">Reorder At</div>
+                <div className="text-sm sm:text-base font-black mt-0.5 nums">
                   {simulationData.reorderThreshold} packs
                 </div>
-                <div className="text-[10px] text-[#D4EAF1]">Automatic alert trigger</div>
+                <div className="text-[10px] text-blue-100">Automatic alert trigger</div>
               </div>
             </div>
 
@@ -604,7 +603,7 @@ export default function SettingsPage() {
             <button
               type="submit"
               disabled={changePasswordMutation.isPending}
-              className="btn-primary w-full py-2.5 flex items-center justify-center gap-1.5 font-bold bg-gray-900 hover:bg-black text-white text-xs sm:text-sm"
+              className="btn-primary w-full py-2.5 flex items-center justify-center gap-1.5 font-bold text-xs sm:text-sm"
             >
               <Lock size={14} />
               <span>{changePasswordMutation.isPending ? 'Updating Password…' : 'Update Store Password'}</span>

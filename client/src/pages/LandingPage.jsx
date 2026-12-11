@@ -1,724 +1,1181 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import SiteFooter from '../components/shared/SiteFooter';
+import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
+import BrandLogo from '../components/shared/BrandLogo';
+import {
+  AnimatedNumber,
+  HeroKineticSelection,
+  HeroLiveTicker,
+  ScrollReveal,
+  SpotlightCard,
+} from '../components/shared/MotionEffects';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Clock,
+  Menu,
+  MessageCircle,
+  ScanText,
+  ShieldCheck,
+  Truck,
+  X,
+  Zap,
+} from 'lucide-react';
+import {
+  AvatarPortrait,
+  DonutRing,
+  FeaturePreviewPanel,
+  FooterWatermark,
+  HeroDashboardMockup,
+  SparklePill,
+} from '../components/landing/LandingVisuals';
+import {
+  CHAT_FAQS,
+  CORE_MODULES,
+  ECOSYSTEM_ROW_1,
+  ECOSYSTEM_ROW_2,
+  FOOTER_COLUMNS,
+  MAIN_FEATURE_TABS,
+  NAV_LINKS,
+  STORY_SLIDES,
+} from '../components/landing/landingData';
 
-/* ─── Inline design tokens (Crystal Teal #00637C + Warm Cream + Coral) ─── */
-const C = {
-  bg: '#F3ECE9',
-  teal50: '#EDF6F9',
-  teal100: '#D4EAF1',
-  teal200: '#A4D2E0',
-  teal300: '#6EB5CC',
-  teal400: '#3D95B2',
-  teal500: '#147C9B',
-  teal600: '#00637C',
-  teal700: '#004F64',
-  teal800: '#003B4B',
-  teal900: '#002935',
-  teal950: '#001A22',
-  accent: '#EC6745',
-  accentDark: '#D4542F',
-  gray50: '#F8F5F3',
-  gray100: '#F1ECE9',
-  gray200: '#E4DAD5',
-  gray400: '#A79C97',
-  gray500: '#8A7D78',
-  gray600: '#6B5F5A',
-  gray700: '#4A413D',
-  gray800: '#2F2A27',
-  gray900: '#1E1A18',
+const MODULE_ICONS = {
+  Zap,
+  Truck,
+  ShieldCheck,
+  ScanText,
+  MessageCircle,
+  Clock,
 };
 
-/* ─── Keyframe injection (runs once) ────────────────────────────────────── */
-const STYLES_ID = 'inventiq-landing-styles';
-function injectStyles() {
-  const existing = document.getElementById(STYLES_ID);
-  if (existing) existing.remove();
-  const el = document.createElement('style');
-  el.id = STYLES_ID;
-  el.textContent = `
-    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap');
-
-    .iq-fade-up          { opacity:0; transform:translateY(28px); transition:opacity .6s ease,transform .6s ease; }
-    .iq-fade-up.iq-vis   { opacity:1; transform:translateY(0); }
-    .iq-d1 { transition-delay:.1s }
-    .iq-d2 { transition-delay:.2s }
-    .iq-d3 { transition-delay:.3s }
-    .iq-d4 { transition-delay:.4s }
-
-    @keyframes iq-blob    { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(18px,-28px) scale(1.04)} 66%{transform:translate(-8px,18px) scale(0.96)} }
-    @keyframes iq-float   { 0%,100%{transform:translateY(0)}           50%{transform:translateY(-14px)} }
-    @keyframes iq-badge   { 0%,100%{transform:translateY(0)}           50%{transform:translateY(-7px)} }
-    @keyframes iq-pulse   { 0%,100%{opacity:1;transform:scale(1)}      50%{opacity:.55;transform:scale(1.35)} }
-    @keyframes iq-bounce  { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(6px)} }
-    @keyframes iq-wabounce{ 0%,100%{transform:scale(1)}                50%{transform:scale(1.035)} }
-
-    .iq-blob1  { animation: iq-blob  8s ease-in-out infinite; }
-    .iq-blob2  { animation: iq-blob  8s ease-in-out infinite; animation-delay:-3s; }
-    .iq-phone  { animation: iq-float 6s ease-in-out infinite; }
-    .iq-fb1    { animation: iq-badge 4s ease-in-out infinite; }
-    .iq-fb2    { animation: iq-badge 4s ease-in-out infinite; animation-delay:-2s; }
-    .iq-pulse  { animation: iq-pulse 2s ease-in-out infinite; }
-    .iq-scroll { animation: iq-bounce 2s ease-in-out infinite; }
-    .iq-wabtn:hover { animation: iq-wabounce .5s ease-in-out; }
-
-    .iq-container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; width: 100%; }
-
-    .iq-nav-link { transition:color .2s; }
-    .iq-nav-link:hover { color:${C.teal300} !important; }
-    .iq-mobile-only-actions { display: none; }
-
-    .iq-feat-card { transition:all .3s ease; border-top:3px solid transparent; }
-    .iq-feat-card:hover { transform:translateY(-5px); box-shadow:0 12px 32px rgba(0,99,124,.13); border-top-color:${C.teal500}; border-color:${C.teal200}; }
-
-    .iq-step-num { transition:all .25s; }
-    .iq-step-card:hover .iq-step-num { background:${C.teal600}; color:#fff; transform:scale(1.08); }
-
-    .iq-forecast-step { transition:all .3s; }
-    .iq-forecast-step:hover { background:rgba(255,255,255,.1); transform:translateX(6px); }
-
-    .iq-alert-row { transition:transform .2s; }
-    .iq-alert-row:hover { transform:translateX(5px); }
-
-    .iq-btn-primary { transition:all .2s; }
-    .iq-btn-primary:hover { background:${C.accentDark} !important; box-shadow:0 6px 22px rgba(236,103,69,.5) !important; transform:translateY(-1px); }
-
-    .iq-btn-ghost { transition:all .2s; }
-    .iq-btn-ghost:hover { background:rgba(255,255,255,.25) !important; transform:translateY(-1px); }
-
-    .iq-btn-outline { transition:all .2s; }
-    .iq-btn-outline:hover { background:${C.teal700} !important; border-color:${C.teal700} !important; color:#fff !important; box-shadow:0 6px 22px rgba(0,99,124,.5) !important; transform:translateY(-1px); }
-
-    .iq-btn-white { transition:all .2s; }
-    .iq-btn-white:hover { background:${C.teal50} !important; transform:translateY(-1px); }
-
-    .iq-scroll-top-btn {
-      position: fixed; bottom: 2rem; right: 2rem; width: 46px; height: 46px; border-radius: 50%;
-      background: linear-gradient(135deg, ${C.accent}, ${C.accentDark});
-      color: #fff; border: 1.5px solid rgba(255,255,255,0.3);
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 8px 24px rgba(236,103,69,0.45); cursor: pointer; z-index: 999;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .iq-scroll-top-btn:hover {
-      background: linear-gradient(135deg, ${C.accentDark}, ${C.accentDark});
-      transform: translateY(-4px) scale(1.08);
-      box-shadow: 0 12px 28px rgba(236,103,69,0.6);
-    }
-    .iq-scroll-top-btn:active { transform: translateY(-1px) scale(0.96); }
-
-    .iq-nav          { background:transparent; }
-    .iq-nav.scrolled { background:rgba(243,236,233,.95); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 2px 12px rgba(0,99,124,.08); }
-    .iq-nav.scrolled .iq-logo-text   { color:${C.teal700} !important; }
-    .iq-nav.scrolled .iq-nav-link    { color:${C.gray600} !important; }
-    .iq-nav.scrolled .iq-nav-link:hover { color:${C.teal600} !important; }
-    .iq-nav.scrolled .iq-nav-cta     { background:${C.accent} !important; color:#fff !important; border-color:${C.accent} !important; }
-    .iq-nav.scrolled .iq-nav-cta:hover { background:${C.accentDark} !important; border-color:${C.accentDark} !important; box-shadow:0 6px 22px rgba(236,103,69,.5) !important; transform:translateY(-1px); }
-    .iq-nav.scrolled .iq-hamburger-bar { background:${C.gray700} !important; }
-    .iq-nav.menu-open { background:#F3ECE9 !important; box-shadow:0 2px 12px rgba(0,99,124,.08); }
-    .iq-nav.menu-open .iq-logo-text   { color:${C.teal700} !important; }
-    .iq-nav.menu-open .iq-hamburger-bar { background:${C.gray700} !important; }
-    .iq-nav.menu-open .iq-nav-cta     { background:transparent !important; color:${C.teal700} !important; border-color:${C.teal600} !important; }
-
-    @media (max-width:1024px) {
-      .iq-hero-grid     { gap: 2.5rem !important; }
-      .iq-alerts-grid   { gap: 2.5rem !important; }
-      .iq-forecast-grid { gap: 2.5rem !important; }
-      .iq-feat-grid     { grid-template-columns: repeat(2, 1fr) !important; gap: 1.25rem !important; }
-      .iq-steps-line    { display: none !important; }
-      .iq-steps-grid    { grid-template-columns: repeat(2, 1fr) !important; gap: 1.5rem !important; }
-    }
-
-    @media (max-width:768px) {
-      .iq-nav           { padding: .65rem 0 !important; }
-      .iq-nav-row       { gap: .75rem !important; }
-      .iq-logo-link     { font-size: 1.2rem !important; gap: .5rem !important; }
-      .iq-logo-badge    { width: 32px !important; height: 32px !important; font-size: 1rem !important; }
-      .iq-nav-links     { display:none !important; }
-      .iq-hamburger     { display:flex !important; }
-      .iq-nav-links.open {
-        display: flex !important; flex-direction: column !important; align-items: stretch !important;
-        position: absolute; top: 100%; left: 0; right: 0;
-        background: #F3ECE9; border-top: 1px solid ${C.gray200};
-        box-shadow: 0 18px 36px rgba(0,99,124,.16);
-        padding: .75rem 1.25rem 1.25rem !important; gap: .25rem !important;
-      }
-      .iq-nav-links.open .iq-nav-link {
-        color: ${C.gray800} !important; display: block; text-align: left;
-        padding: .75rem .75rem; border-radius: .625rem; font-size: .975rem !important; font-weight: 600 !important;
-      }
-      .iq-nav-links.open .iq-nav-link:hover { background: ${C.teal50}; color: ${C.teal700} !important; }
-      .iq-mobile-only-actions {
-        display: flex; flex-direction: column; gap: .6rem; margin-top: .5rem; padding-top: .85rem;
-        border-top: 1px solid ${C.gray200};
-      }
-      .iq-nav-cta-wrapper { gap: .45rem !important; }
-      .iq-nav-cta-btn   { padding: .45rem .85rem !important; font-size: .8125rem !important; border-radius: .55rem !important; white-space: nowrap; }
-      .iq-nav-cta-text  { display: none !important; }
-      .iq-hero-section  { min-height: 100svh !important; align-items: flex-start !important; }
-      .iq-hero-grid     { display: flex !important; flex-direction: column !important; align-items: stretch !important; padding-top: 4.5rem !important; padding-bottom: 1.75rem !important; gap: .85rem !important; }
-      .iq-hero-copy     { display: contents !important; }
-      .iq-hero-top      { order: 1; text-align: center; display: flex; flex-direction: column; align-items: center; }
-      .iq-hero-badge    { margin-bottom: .55rem !important; font-size: .72rem !important; padding: .28rem .75rem !important; }
-      .iq-hero-h1       { font-size: clamp(1.55rem, 6.2vw, 2.25rem) !important; line-height: 1.12 !important; margin-bottom: .45rem !important; }
-      .iq-hero-sub      { font-size: .825rem !important; line-height: 1.48 !important; margin-bottom: 0 !important; max-width: 340px !important; }
-      .iq-phone-wrap    { order: 2; display: flex !important; padding: .25rem 0; width: 100%; max-width: 330px; margin: 0 auto; }
-      .iq-hero-phone    { width: clamp(150px, 42vw, 195px) !important; border-radius: 1.35rem !important; box-shadow: 0 22px 45px rgba(0,0,0,.35) !important; }
-      .iq-fb1           { top: 10% !important; right: 0 !important; padding: .35rem .55rem !important; font-size: .66rem !important; border-radius: 9px !important; gap: .35rem !important; }
-      .iq-fb2           { bottom: 12% !important; left: 0 !important; padding: .35rem .55rem !important; font-size: .66rem !important; border-radius: 9px !important; gap: .35rem !important; }
-      .iq-fb-icon       { font-size: .88rem !important; }
-      .iq-fb-sub        { font-size: .56rem !important; }
-      .iq-hero-actions  { order: 3; display: grid !important; grid-template-columns: 1fr 1fr !important; gap: .6rem !important; margin-bottom: 0 !important; width: 100%; }
-      .iq-hero-actions a { width: 100% !important; padding: .68rem .5rem !important; font-size: .8rem !important; border-radius: .65rem !important; white-space: nowrap; gap: .35rem !important; }
-      .iq-hero-stats    { order: 4; display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: .5rem !important; align-items: start !important; text-align: center; padding-top: .25rem; }
-      .iq-stat-divider  { display: none !important; }
-      .iq-stat-item     { border-left: 1px solid rgba(255,255,255,.2); padding-left: .25rem; }
-      .iq-stat-item:first-child { border-left: none; padding-left: 0; }
-      .iq-stat-val      { font-size: 1.15rem !important; }
-      .iq-stat-lbl      { font-size: .7rem !important; }
-      .iq-section       { padding: 3.25rem 0 !important; }
-      .iq-section-header { margin-bottom: 2rem !important; }
-      .iq-heading-lg    { font-size: clamp(1.85rem, 7vw, 2.5rem) !important; line-height: 1.15 !important; margin-bottom: .9rem !important; }
-      .iq-heading-md    { font-size: clamp(1.5rem, 5.5vw, 2rem) !important; line-height: 1.25 !important; margin-bottom: .75rem !important; }
-      .iq-subtext       { font-size: .95rem !important; line-height: 1.6 !important; margin-bottom: 1.5rem !important; }
-      .iq-alerts-grid   { grid-template-columns: 1fr !important; gap: 2rem !important; }
-      .iq-forecast-grid { grid-template-columns: 1fr !important; gap: 2rem !important; }
-      .iq-scroll-top-btn { width: 42px !important; height: 42px !important; bottom: 1.25rem !important; right: 1rem !important; }
-    }
-
-    @media (max-width:640px) {
-      .iq-container     { padding: 0 1rem !important; }
-      .iq-feat-grid     { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .75rem !important; }
-      .iq-feat-card     { padding: 1rem !important; border-radius: 1rem !important; display: flex; flex-direction: column; height: 100%; min-width: 0; }
-      .iq-feat-icon     { width: 38px !important; height: 38px !important; border-radius: 10px !important; font-size: 1.15rem !important; margin-bottom: .75rem !important; }
-      .iq-feat-title    { font-size: .925rem !important; line-height: 1.3 !important; margin-bottom: .35rem !important; }
-      .iq-feat-desc     { font-size: .78rem !important; line-height: 1.48 !important; }
-      .iq-steps-grid    { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .75rem !important; }
-      .iq-step-card     { flex-direction: column !important; text-align: center !important; align-items: center !important; background: #fff; border: 1px solid ${C.gray200}; border-radius: 1rem; padding: 1rem .75rem; gap: .6rem !important; height: 100%; min-width: 0; box-shadow: 0 2px 8px rgba(0,99,124,.03); }
-      .iq-step-num      { width: 40px !important; height: 40px !important; font-size: 1rem !important; border-width: 2.5px !important; flex-shrink: 0; }
-      .iq-step-title    { font-size: .9rem !important; line-height: 1.3 !important; margin-bottom: .25rem !important; }
-      .iq-step-desc     { font-size: .775rem !important; line-height: 1.45 !important; }
-      .iq-alerts-card   { padding: 1rem !important; border-radius: 1.125rem !important; }
-      .iq-alert-row     { padding: .75rem !important; gap: .625rem !important; }
-      .iq-forecast-step { padding: .85rem !important; gap: .7rem !important; }
-      .iq-forecast-text { font-size: .84rem !important; }
-    }
-
-    @media (max-width:480px) {
-      .iq-nav-login-inline { display: none !important; }
-      .iq-forecast-cta  { width: 100% !important; padding: .8rem 1.25rem !important; font-size: .9375rem !important; }
-      .iq-cta-actions   { flex-direction: column !important; align-items: center; gap: .65rem !important; }
-      .iq-cta-actions a { width: 100% !important; max-width: 320px; padding: .8rem 1.25rem !important; font-size: .9375rem !important; }
-    }
-
-    @media (max-width:340px) {
-      .iq-hero-actions  { grid-template-columns: 1fr !important; }
-      .iq-feat-grid     { grid-template-columns: 1fr !important; }
-      .iq-steps-grid    { grid-template-columns: 1fr !important; }
-    }
-  `;
-  document.head.appendChild(el);
-}
-
-/* ─── Small helpers ─────────────────────────────────────────────────────── */
-function SectionTag({ children }) {
-  return (
-    <div style={{
-      display: 'inline-flex', alignItems: 'center', gap: '.375rem',
-      background: C.teal50, border: `1px solid ${C.teal200}`, color: C.teal700,
-      fontSize: '.8125rem', fontWeight: 600, padding: '.375rem .875rem',
-      borderRadius: 999, marginBottom: '1rem'
-    }}>
-      {children}
-    </div>
-  );
-}
-
-function SectionTagDark({ children }) {
-  return (
-    <div style={{
-      display: 'inline-flex', alignItems: 'center', gap: '.375rem',
-      background: 'rgba(236,103,69,.12)', border: '1px solid rgba(236,103,69,.3)',
-      color: C.accent, fontSize: '.8125rem', fontWeight: 600,
-      padding: '.375rem .875rem', borderRadius: 999, marginBottom: '1rem'
-    }}>
-      {children}
-    </div>
-  );
-}
-
-/* ─── Main Component ────────────────────────────────────────────────────── */
 export default function LandingPage() {
-  const { accessToken } = useAuthStore();
-  const isLoggedIn = !!accessToken;
-  const navRef = useRef(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [showScrollTop, setShowScrollTop] = useState(false);
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const user = useAuthStore((s) => s.user);
+  const isLoggedIn = Boolean(accessToken);
+  const userDisplayName = user?.name || user?.storeName || 'Account';
+  const userInitials = userDisplayName
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('');
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeFeatureIdx, setActiveFeatureIdx] = useState(0);
+  const [activeStoryIdx, setActiveStoryIdx] = useState(0);
+  const [openFaqIdx, setOpenFaqIdx] = useState(0);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  const [contactForm, setContactForm] = useState({
+    name: '',
+    email: '',
+    storeName: '',
+    phone: '',
+    message: '',
+  });
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [agreedPolicy, setAgreedPolicy] = useState(false);
 
   useEffect(() => {
-    injectStyles();
-
-    const onScroll = () => {
-      navRef.current?.classList.toggle('scrolled', window.scrollY > 40);
-      setShowScrollTop(window.scrollY > 300);
-    };
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') setMobileMenuOpen(false);
     };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('keydown', onKeyDown);
 
-    const obs = new IntersectionObserver(entries => {
-      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('iq-vis'); obs.unobserve(e.target); } });
-    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
-    document.querySelectorAll('.iq-fade-up').forEach(el => obs.observe(el));
-
+    let rafId = null;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        const doc = document.documentElement;
+        const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+        setScrollProgress(Math.min(100, Math.round((window.scrollY / maxScroll) * 100)));
+        rafId = null;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('keydown', onKeyDown);
-      obs.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const scrollToSection = (href) => {
+    setMobileMenuOpen(false);
+    const id = href.replace('#', '');
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  function toggleMenu() { setMenuOpen(prev => !prev); }
-  function closeMenu() { setMenuOpen(false); }
-
-  /* ── Shared style objects ───────────────────────────────────────────── */
-  const btnPrimary = {
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem',
-    background: C.accent, color: '#fff', fontWeight: 700, fontSize: '1rem',
-    padding: '.875rem 2rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer',
-    textDecoration: 'none', boxShadow: '0 4px 14px rgba(236,103,69,.4)',
-  };
-  const btnGhost = {
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem',
-    background: 'rgba(255,255,255,.15)', color: '#fff', fontWeight: 600, fontSize: '1rem',
-    padding: '.875rem 2rem', borderRadius: '.75rem', border: '2px solid rgba(255,255,255,.4)',
-    cursor: 'pointer', textDecoration: 'none', backdropFilter: 'blur(8px)',
-  };
-  const btnOutline = {
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem',
-    background: 'transparent', color: C.teal700, fontWeight: 600, fontSize: '1rem',
-    padding: '.75rem 1.75rem', borderRadius: '.75rem', border: `2px solid ${C.teal600}`,
-    cursor: 'pointer', textDecoration: 'none',
-  };
-  const btnWhite = {
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem',
-    background: '#fff', color: C.teal700, fontWeight: 700, fontSize: '1rem',
-    padding: '.875rem 2rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer',
-    textDecoration: 'none', boxShadow: '0 4px 20px rgba(0,99,124,.14)',
+  const handleContactChange = (e) => {
+    const { name, value } = e.target;
+    setContactForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  /* ─────────────────────────────────────────────────────────────────────── */
+  const handleContactSubmit = (e) => {
+    e.preventDefault();
+    if (!contactForm.name.trim() || !contactForm.email.trim() || !contactForm.message.trim()) {
+      toast.error('Please fill in your name, email, and message.');
+      return;
+    }
+    toast.success('Thanks for reaching out! Our team has received your inquiry.');
+    setContactForm({ name: '', email: '', storeName: '', phone: '', message: '' });
+  };
+
+  const handleFooterSubscribe = (e) => {
+    e.preventDefault();
+    if (!newsletterEmail.trim() || !newsletterEmail.includes('@')) {
+      toast.error('Please enter a valid email address.');
+      return;
+    }
+    if (!agreedPolicy) {
+      toast.error('Please agree to the Privacy Policy before subscribing.');
+      return;
+    }
+    toast.success('Subscribed! Weekly store workflow tips will arrive in your inbox.');
+    setNewsletterEmail('');
+    setAgreedPolicy(false);
+  };
+
+  const activeFeature = MAIN_FEATURE_TABS[activeFeatureIdx];
+  const activeStory = STORY_SLIDES[activeStoryIdx];
+
+  const cycleStory = (dir) => {
+    setActiveStoryIdx((prev) => (prev + dir + STORY_SLIDES.length) % STORY_SLIDES.length);
+  };
+
   return (
-    <div style={{ fontFamily: "'Inter',system-ui,sans-serif", background: C.teal900, color: C.teal600, minHeight: '100vh', display: 'flex', flexDirection: 'column', overflowX: 'clip', lineHeight: 1.6, margin: 0, padding: 0 }}>
+    <div className="bg-white text-[#041C3A] antialiased overflow-x-clip">
+      {/* ══════════════════════════════════════════════════════════════════════
+          MOBILE APP WELCOME SCREEN (< md): Single-Page, Zero-Scroll Experience
+          Designed strictly in Electric Blue + Midnight Navy + Crisp White UI
+         ══════════════════════════════════════════════════════════════════════ */}
+      <section
+        aria-label="InventIQ Mobile Welcome"
+        className="md:hidden relative h-[100dvh] min-h-[100dvh] max-h-[100dvh] overflow-hidden max-[580px]:overflow-y-auto flex flex-col justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] bg-gradient-to-b from-[#EBF4FF] via-[#F5F7FA] to-white"
+      >
+        {/* Subtle ambient radial glow & dot-matrix corners matching AuthSplitLayout */}
+        <div
+          aria-hidden="true"
+          className="iq-glow-breath pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-[360px] h-[220px] rounded-full"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(0,122,255,0.22) 0%, rgba(23,138,254,0.08) 55%, transparent 75%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-0 w-36 h-36 opacity-40"
+          style={{
+            backgroundImage: 'radial-gradient(#CBD5E1 1.4px, transparent 1.4px)',
+            backgroundSize: '14px 14px',
+            maskImage: 'radial-gradient(circle at top right, black 25%, transparent 75%)',
+            WebkitMaskImage: 'radial-gradient(circle at top right, black 25%, transparent 75%)',
+          }}
+        />
 
-      {/* ── NAVBAR ──────────────────────────────────────────────────────── */}
-      <nav ref={navRef} className={`iq-nav${menuOpen ? ' menu-open' : ''}`}
-        style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000, padding: '1rem 0', transition: 'all .3s ease' }}>
-        <div className="iq-container">
-          <div className="iq-nav-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '2rem' }}>
-            <a href="#" className="iq-logo-link" style={{ display: 'flex', alignItems: 'center', gap: '.625rem', fontFamily: "'Outfit',sans-serif", fontWeight: 800, fontSize: '1.4rem', textDecoration: 'none', flexShrink: 0 }}>
-              <div className="iq-logo-badge" style={{ width: 36, height: 36, background: C.teal600, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', border: '1px solid rgba(255,255,255,.18)' }}>📦</div>
-              <span className="iq-logo-text" style={{ color: '#fff', transition: 'color .3s' }}>InventIQ</span>
-            </a>
-            <ul className={`iq-nav-links${menuOpen ? ' open' : ''}`}
-              style={{ display: 'flex', alignItems: 'center', gap: '2rem', listStyle: 'none', margin: 0, padding: 0 }}>
-              {['#features', '#how-it-works', '#forecasting'].map((href, i) => (
-                <li key={i}><a href={href} onClick={closeMenu} className="iq-nav-link"
-                  style={{ fontWeight: 500, fontSize: '.9375rem', color: 'rgba(255,255,255,.85)', textDecoration: 'none' }}>
-                  {['Features', 'How It Works', 'Forecasting Engine'][i]}
-                </a></li>
-              ))}
-              <li className="iq-mobile-only-actions">
-                {isLoggedIn ? (
-                  <Link to="/dashboard" onClick={closeMenu} className="iq-btn-primary"
-                    style={{ ...btnPrimary, width: '100%', padding: '.75rem 1rem', fontSize: '.9375rem' }}>
-                    Go to Dashboard →
-                  </Link>
-                ) : (
-                  <>
-                    <Link to="/login" onClick={closeMenu} className="iq-btn-outline"
-                      style={{ ...btnOutline, width: '100%', padding: '.65rem 1rem', fontSize: '.9375rem' }}>
-                      Login
-                    </Link>
-                    <Link to="/register" onClick={closeMenu} className="iq-btn-primary"
-                      style={{ ...btnPrimary, width: '100%', padding: '.7rem 1rem', fontSize: '.9375rem' }}>
-                      Get Started Free
-                    </Link>
-                  </>
-                )}
-              </li>
-            </ul>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexShrink: 0 }}>
-              {isLoggedIn ? (
-                <Link to="/dashboard" className="iq-btn-primary iq-nav-cta-btn"
-                  style={{ ...btnPrimary, padding: '.55rem 1.4rem', fontSize: '.9rem', display: 'inline-flex', alignItems: 'center', gap: '.45rem' }}>
-                  <span className="iq-nav-cta-text">Go to </span>Dashboard →
-                </Link>
-              ) : (
-                <div className="iq-nav-cta-wrapper" style={{ display: 'flex', gap: '.75rem', alignItems: 'center' }}>
-                  <Link to="/login" className="iq-btn-outline iq-nav-cta iq-nav-cta-btn iq-nav-login-inline"
-                    style={{ ...btnOutline, padding: '.5rem 1.25rem', fontSize: '.875rem', color: 'rgba(255,255,255,.9)', borderColor: 'rgba(255,255,255,.5)', background: 'rgba(255,255,255,.1)' }}>
-                    Login
-                  </Link>
-                  <Link to="/register" className="iq-btn-primary iq-nav-cta-btn"
-                    style={{ ...btnPrimary, padding: '.5rem 1.25rem', fontSize: '.875rem' }}>
-                    Get Started
-                  </Link>
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={toggleMenu}
-                className="iq-hamburger"
-                aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-                aria-expanded={menuOpen}
-                style={{ display: 'none', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5, cursor: 'pointer', padding: 8, width: 40, height: 40, background: 'transparent', border: 'none', borderRadius: 8 }}
-              >
-                <span className="iq-hamburger-bar"
-                  style={{ display: 'block', width: 22, height: 2, background: '#fff', borderRadius: 2, transition: 'all .25s', transform: menuOpen ? 'translateY(7px) rotate(45deg)' : 'none' }} />
-                <span className="iq-hamburger-bar"
-                  style={{ display: 'block', width: 22, height: 2, background: '#fff', borderRadius: 2, transition: 'all .25s', opacity: menuOpen ? 0 : 1 }} />
-                <span className="iq-hamburger-bar"
-                  style={{ display: 'block', width: 22, height: 2, background: '#fff', borderRadius: 2, transition: 'all .25s', transform: menuOpen ? 'translateY(-7px) rotate(-45deg)' : 'none' }} />
-              </button>
+        {/* Top Brand Row */}
+        <div className="relative z-10 flex items-center justify-between gap-2 fade-up fade-up-d0">
+          <div className="flex items-center gap-2.5">
+            <BrandLogo size={38} className="shadow-sm" />
+            <div>
+              <span className="font-heading text-lg font-extrabold text-[#041C3A] tracking-tight block leading-none">
+                InventIQ
+              </span>
+              <span className="text-[10.5px] font-semibold text-[#007AFF] block mt-0.5">
+                Kirana Inventory Co-Pilot
+              </span>
             </div>
           </div>
+
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white/90 border border-[#93C5FD] text-[10px] font-bold text-[#041C3A] shadow-2xs shrink-0">
+            Smart POS
+          </span>
         </div>
-      </nav>
 
-      {/* ── HERO ────────────────────────────────────────────────────────── */}
-      <section id="hero" className="iq-hero-section" style={{ minHeight: '100vh', background: `linear-gradient(135deg,${C.teal950} 0%,${C.teal700} 40%,${C.teal600} 70%,${C.teal400} 100%)`, position: 'relative', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', inset: 0, backgroundImage: "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E\")" }} />
-        <div className="iq-blob1" style={{ position: 'absolute', width: 480, height: 480, borderRadius: '50%', background: C.accent, filter: 'blur(80px)', opacity: .18, top: -100, right: -100 }} />
-        <div className="iq-blob2" style={{ position: 'absolute', width: 320, height: 320, borderRadius: '50%', background: C.teal300, filter: 'blur(80px)', opacity: .2, bottom: -80, left: '10%' }} />
+        {/* Center Hero Kinetic Headline + Live Mini Dashboard Card */}
+        <div className="relative z-10 flex-1 flex flex-col justify-center items-center text-center my-auto py-2 space-y-3">
+          <h1 className="font-heading text-[25px] sm:text-3xl font-extrabold text-[#041C3A] tracking-tight leading-[1.2] fade-up fade-up-d1">
+            Smarter Kirana
+            <br />
+            Inventory <HeroKineticSelection className="text-[22px] mt-0.5" />
+          </h1>
 
-        <div className="iq-container" style={{ position: 'relative', zIndex: 1 }}>
-          <div className="iq-hero-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4rem', alignItems: 'center', paddingTop: '5.5rem', paddingBottom: '4rem' }}>
-            <div className="iq-hero-copy">
-              <div className="iq-hero-top">
-                <div className="iq-hero-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '.5rem', background: 'rgba(255,255,255,.15)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,.25)', color: '#fff', fontSize: '.8125rem', fontWeight: 600, padding: '.375rem 1rem', borderRadius: 999, marginBottom: '1.5rem' }}>
-                  {/* <span className="iq-pulse" style={{ width: 6, height: 6, background: C.accent, borderRadius: '50%', display: 'inline-block' }} /> */}
-                  Smart Kirana Inventory · AI-Powered
-                </div>
-                <h1 className="iq-heading-lg iq-hero-h1" style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(2.5rem,5vw,3.75rem)', fontWeight: 900, color: '#fff', lineHeight: 1.1, letterSpacing: '-.02em', marginBottom: '1.5rem' }}>
-                  Never Run Out of<br />
-                  <span style={{ color: C.accent }}>Stock</span> Again
-                </h1>
-                <p className="iq-subtext iq-hero-sub" style={{ fontSize: '1.125rem', color: 'rgba(255,255,255,.8)', lineHeight: 1.7, marginBottom: '2.5rem', maxWidth: 520 }}>
-                  InventIQ gives neighborhood kirana store owners AI-powered forecasting, color-coded reorder alerts, and 1-tap WhatsApp ordering.
+          <div className="fade-up fade-up-d2 max-w-full">
+            <HeroLiveTicker className="max-w-[330px]" />
+          </div>
+
+          {/* Compact Zero-Scroll Mini Store Preview Card */}
+          <div className="w-full max-w-sm bg-white rounded-2xl border border-slate-100 shadow-[0_14px_34px_rgba(2,29,58,0.08)] p-3.5 text-left space-y-2.5 fade-up fade-up-d3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#041C3A]">Store Overview</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] text-[10px] font-bold">
+                FEFO + WMA Active
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl bg-[#F5F7FA] border border-slate-100 p-2">
+                <p className="text-[9.5px] text-slate-500">Monthly Sales</p>
+                <p className="text-xs font-extrabold text-[#041C3A] mt-0.5">
+                  <AnimatedNumber value={91233} prefix="₹" duration={900} />
                 </p>
               </div>
-              <div className="iq-hero-actions" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '3rem' }}>
-                {isLoggedIn ? (
-                  <Link to="/dashboard" className="iq-btn-primary" style={btnPrimary}>
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>
-                    Go to Dashboard →
-                  </Link>
-                ) : (
-                  <Link to="/register" className="iq-btn-primary" style={btnPrimary}>
-                    {/* <img src="/icon.svg" alt="" style={{ width: 18, height: 18, borderRadius: 5, flexShrink: 0, border: '1px solid rgba(255,255,255,.4)' }} /> */}
-                    Get Started Free
-                  </Link>
-                )}
-                <a href="#how-it-works" className="iq-btn-ghost" style={btnGhost}>
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polygon points="10 8 16 12 10 16 10 8" /></svg>
-                  See How It Works
-                </a>
+              <div className="rounded-xl bg-[#FEE2E2]/55 border border-red-100 p-2">
+                <p className="text-[9.5px] text-slate-500">Stockout Risk</p>
+                <p className="text-xs font-extrabold text-[#B91C1C] mt-0.5">
+                  <AnimatedNumber value={4} suffix=" SKUs" duration={750} />
+                </p>
               </div>
-              <div className="iq-hero-stats" style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
-                {[['28-Day', 'Sales History'], ['<60s', 'Daily Tap-In'], ['₹0', 'Running Cost']].map(([val, lbl], i, arr) => (
-                  <Fragment key={i}>
-                    <div className="iq-stat-item">
-                      <div className="iq-stat-val" style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.75rem', fontWeight: 800, color: '#fff' }}>{val}</div>
-                      <div className="iq-stat-lbl" style={{ fontSize: '.8125rem', color: 'rgba(255,255,255,.65)', marginTop: 2 }}>{lbl}</div>
-                    </div>
-                    {i < arr.length - 1 && <div className="iq-stat-divider" style={{ width: 1, background: 'rgba(255,255,255,.2)' }} />}
-                  </Fragment>
-                ))}
+              <div className="rounded-xl bg-[#EEF5FF] border border-[#DBEAFE] p-2">
+                <p className="text-[9.5px] text-slate-500">Lead Time</p>
+                <p className="text-xs font-extrabold text-[#007AFF] mt-0.5">
+                  <AnimatedNumber value={2.2} decimals={1} suffix=" Days" duration={800} />
+                </p>
               </div>
             </div>
 
-            <div className="iq-phone-wrap" style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-              <div style={{ position: 'absolute', width: 'min(360px, 82vw)', height: 'min(360px, 82vw)', background: 'radial-gradient(circle,rgba(236,103,69,.25) 0%,transparent 70%)', borderRadius: '50%', pointerEvents: 'none' }} />
-              <svg className="iq-phone iq-hero-phone" viewBox="0 0 300 560" xmlns="http://www.w3.org/2000/svg"
-                style={{ position: 'relative', zIndex: 2, width: 290, borderRadius: '2rem', boxShadow: '0 40px 80px rgba(0,0,0,.4)' }}>
+            {/* Smooth Drawing Electric Blue Area Sparkline */}
+            <div className="rounded-xl bg-[#F8FAFC] border border-slate-100 px-2.5 pt-2 pb-1">
+              <svg viewBox="0 0 320 58" className="w-full h-12" aria-hidden="true">
                 <defs>
-                  <clipPath id="iq-phone-screen-clip">
-                    <rect x="10" y="10" width="280" height="540" rx="28" />
-                  </clipPath>
+                  <linearGradient id="mobWelcomeFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#007AFF" stopOpacity="0.26" />
+                    <stop offset="100%" stopColor="#007AFF" stopOpacity="0.02" />
+                  </linearGradient>
                 </defs>
-                <rect width="300" height="560" rx="36" fill={C.teal800} />
-                <g clipPath="url(#iq-phone-screen-clip)">
-                  <rect x="10" y="10" width="280" height="540" fill="#fff" />
-                  <rect x="10" y="10" width="280" height="55" fill={C.teal600} />
-                  <rect x="10" y="10" width="280" height="28" fill={C.teal700} />
-                  <text x="26" y="50" fontFamily="Inter,sans-serif" fontSize="15" fontWeight="700" fill="white">📦 Dashboard</text>
-                  <rect x="18" y="74" width="82" height="58" rx="10" fill={C.teal50} stroke={C.teal200} strokeWidth="1" />
-                  <text x="28" y="93" fontFamily="Inter,sans-serif" fontSize="9" fill={C.gray500}>Products</text>
-                  <text x="28" y="113" fontFamily="Inter,sans-serif" fontSize="19" fontWeight="800" fill={C.teal600}>142</text>
-                  <rect x="108" y="74" width="82" height="58" rx="10" fill="#fff1f2" stroke="#fecdd3" strokeWidth="1" />
-                  <text x="118" y="93" fontFamily="Inter,sans-serif" fontSize="9" fill={C.gray500}>Alerts</text>
-                  <text x="118" y="113" fontFamily="Inter,sans-serif" fontSize="19" fontWeight="800" fill="#dc2626">4</text>
-                  <rect x="198" y="74" width="86" height="58" rx="10" fill="#eff6ff" stroke="#bfdbfe" strokeWidth="1" />
-                  <text x="208" y="93" fontFamily="Inter,sans-serif" fontSize="9" fill={C.gray500}>Sales Today</text>
-                  <text x="208" y="113" fontFamily="Inter,sans-serif" fontSize="19" fontWeight="800" fill="#2563eb">₹3.2k</text>
-                  <text x="20" y="152" fontFamily="Inter,sans-serif" fontSize="12" fontWeight="700" fill={C.gray700}>Reorder Suggestions</text>
-                  {[
-                    { y: 162, bg: '#fff1f2', bc: '#fecdd3', name: '🌾 Aashirvaad Atta 5kg', meta: 'Stock: 2 · Order: 30u', label: 'CRITICAL', lc: '#dc2626', lb: '#fee2e2', lx: 221 },
-                    { y: 222, bg: '#fff7ed', bc: '#fed7aa', name: '🧴 Tata Tea 500g', meta: 'Stock: 5 · Order: 15u', label: 'HIGH', lc: '#ea580c', lb: '#ffedd5', lx: 234 },
-                    { y: 282, bg: '#fefce8', bc: '#fef08a', name: '🍜 Maggi Noodles Pk-10', meta: 'Stock: 8 · Order: 20u', label: 'MEDIUM', lc: '#ca8a04', lb: '#fef9c3', lx: 215 },
-                    { y: 342, bg: C.teal50, bc: C.teal200, name: '🧈 Amul Butter 100g', meta: 'Stock: 14 · Order: 10u', label: 'LOW', lc: C.teal700, lb: C.teal100, lx: 232 },
-                  ].map(({ y, bg, bc, name, meta, label, lc, lb, lx }) => (
-                    <g key={y}>
-                      <rect x="18" y={y} width="264" height="52" rx="10" fill={bg} stroke={bc} strokeWidth="1" />
-                      <text x="30" y={y + 19} fontFamily="Inter,sans-serif" fontSize="11" fontWeight="600" fill={C.gray800}>{name}</text>
-                      <text x="30" y={y + 36} fontFamily="Inter,sans-serif" fontSize="9" fill={C.gray400}>{meta}</text>
-                      <rect x={lx} y={y + 8} width={282 - lx} height="18" rx="9" fill={lb} />
-                      <text x={(lx + 282) / 2} y={y + 20} fontFamily="Inter,sans-serif" fontSize="8" fontWeight="700" fill={lc} textAnchor="middle">{label}</text>
-                    </g>
-                  ))}
-                  <rect x="18" y="404" width="264" height="44" rx="12" fill="#25d366" />
-                  <text x="150" y="430" fontFamily="Inter,sans-serif" fontSize="12" fontWeight="700" fill="white" textAnchor="middle">📲 Send Order via WhatsApp</text>
-                  <rect x="10" y="480" width="280" height="70" fill="#f9fafb" stroke={C.gray200} strokeWidth="1" />
-                  {[['🏠', 'Dashboard', C.teal600, 54], ['📦', 'Products', C.gray400, 116], ['📋', 'Reorders', C.gray400, 184], ['⚙️', 'Settings', C.gray400, 246]].map(([icon, lbl, clr, cx]) => (
-                    <g key={cx}>
-                      <text x={cx} y="510" fontFamily="Inter,sans-serif" fontSize="18" textAnchor="middle">{icon}</text>
-                      <text x={cx} y="526" fontFamily="Inter,sans-serif" fontSize="8" fontWeight="600" fill={clr} textAnchor="middle">{lbl}</text>
-                    </g>
-                  ))}
-                </g>
+                <path
+                  d="M4 46 C42 40, 68 20, 108 32 C148 44, 178 14, 222 22 C260 28, 286 10, 316 14 L316 54 L4 54 Z"
+                  fill="url(#mobWelcomeFill)"
+                  className="iq-fade-area"
+                />
+                <path
+                  d="M4 46 C42 40, 68 20, 108 32 C148 44, 178 14, 222 22 C260 28, 286 10, 316 14"
+                  fill="none"
+                  stroke="#007AFF"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  className="iq-draw-line"
+                />
+                <circle cx="222" cy="22" r="5" fill="#007AFF" fillOpacity="0.2" className="animate-pulse" />
+                <circle cx="222" cy="22" r="3" fill="#007AFF" stroke="#FFFFFF" strokeWidth="1.5" />
               </svg>
-              <div className="iq-fb1" style={{ position: 'absolute', top: '18%', right: '-11%', background: '#fff', borderRadius: 12, padding: '.75rem 1rem', boxShadow: '0 20px 30px rgba(0,0,0,.12)', display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: '.8125rem', fontWeight: 600, color: C.gray800, zIndex: 3, whiteSpace: 'nowrap' }}>
-                <span className="iq-fb-icon" style={{ fontSize: '1.2rem' }}>🔴</span>
-                <div>
-                  <div>Critical Alert!</div>
-                  <div className="iq-fb-sub" style={{ fontSize: '.6875rem', color: C.gray500, fontWeight: 400 }}>Atta 5kg — Stock: 2</div>
-                </div>
-              </div>
-              <div className="iq-fb2" style={{ position: 'absolute', bottom: '22%', left: '-15%', background: '#fff', borderRadius: 12, padding: '.75rem 1rem', boxShadow: '0 20px 30px rgba(0,0,0,.12)', display: 'flex', alignItems: 'center', gap: '.5rem', fontSize: '.8125rem', fontWeight: 600, color: C.gray800, zIndex: 3, whiteSpace: 'nowrap' }}>
-                <span className="iq-fb-icon" style={{ fontSize: '1.2rem' }}></span>
-                <div>
-                  <div>WhatsApp Sent!</div>
-                  <div className="iq-fb-sub" style={{ fontSize: '.6875rem', color: C.gray500, fontWeight: 400 }}>Order to Ramesh Dist.</div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
-      </section>
 
-      {/* ── FEATURES ────────────────────────────────────────────────────── */}
-      <section id="features" className="iq-section" style={{ padding: '6rem 0', background: '#F3ECE9', overflow: 'hidden' }}>
-        <div className="iq-container">
-          <div className="iq-fade-up iq-section-header" style={{ textAlign: 'center', maxWidth: 640, margin: '0 auto 4rem' }}>
-            <SectionTag> Core Features</SectionTag>
-            <h2 className="iq-heading-md" style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(1.875rem,4vw,2.75rem)', fontWeight: 800, color: C.teal600, lineHeight: 1.2, letterSpacing: '-.02em', marginBottom: '1rem' }}>
-              Everything your kirana <span style={{ color: C.teal500 }}>store needs</span>
-            </h2>
-            <p className="iq-subtext" style={{ color: C.gray500, fontSize: '1.0625rem', lineHeight: 1.7 }}>A complete inventory management suite designed specifically for neighborhood kirana stores — fast, simple, and free to run.</p>
-          </div>
-          <div className="iq-feat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '1.5rem' }}>
-            {[
-              { icon: '⚡', bg: C.teal50, title: 'Quick-Tap Sales Entry', desc: 'Log daily sales for Top-25 items with a single tap. Done in under 60 seconds — no complex forms, no keyboard needed.', delay: 'iq-d1' },
-              { icon: '🧠', bg: '#eff6ff', title: 'Smart AI Forecasting', desc: 'Weighted Moving Average (WMA) with 28-day history, weekend boosts (×1.15) and salary-week multipliers (×1.25).', delay: 'iq-d2' },
-              { icon: '🔔', bg: '#fef2f2', title: 'Colour-Coded Reorder Alerts', desc: 'Know exactly what to reorder: 🔴 Critical, 🟠 High, 🟡 Medium, 🟢 Low urgency with smart safety-stock calculation.', delay: 'iq-d3' },
-              { icon: '📲', bg: C.teal100, title: '1-Tap WhatsApp Orders', desc: 'Generate pre-filled WhatsApp order messages per distributor. One tap sends your entire order — zero typing.', delay: 'iq-d1' },
-              { icon: '📂', bg: '#fff7ed', title: 'CSV Import from Vyapar', desc: 'Already using Vyapar or Khatabook? Import your weekly CSV export directly — your historical data, instantly integrated.', delay: 'iq-d2' },
-              { icon: '📱', bg: C.teal50, title: 'Installable PWA', desc: 'Works like a native app on Android & iOS. Install on your home screen, works offline. No app store, no monthly fees.', delay: 'iq-d3' },
-            ].map(({ icon, bg, title, desc, delay }) => (
-              <div key={title} className={`iq-feat-card iq-fade-up ${delay}`}
-                style={{ background: '#fff', border: `1px solid ${C.gray200}`, borderRadius: '1.25rem', padding: '2rem', position: 'relative', overflow: 'hidden' }}>
-                <div className="iq-feat-icon" style={{ width: 52, height: 52, borderRadius: 14, background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', marginBottom: '1.25rem' }}>{icon}</div>
-                <h3 className="iq-feat-title" style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.125rem', fontWeight: 700, color: C.teal600, marginBottom: '.625rem' }}>{title}</h3>
-                <p className="iq-feat-desc" style={{ color: C.gray500, fontSize: '.9375rem', lineHeight: 1.65 }}>{desc}</p>
+        {/* Bottom Docked Auth Action Area */}
+        <div className="relative z-10 w-full max-w-sm mx-auto space-y-2 fade-up fade-up-d4">
+          {isLoggedIn ? (
+            <>
+              <div className="flex items-center justify-center gap-2 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#041C3A] mx-auto w-fit">
+                <span className="w-5 h-5 rounded-full bg-gradient-to-br from-[#021D3A] to-[#007AFF] text-white text-[9px] font-bold flex items-center justify-center">
+                  {userInitials || 'IQ'}
+                </span>
+                <span className="truncate max-w-[180px]">{userDisplayName}</span>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── HOW IT WORKS ────────────────────────────────────────────────── */}
-      <section id="how-it-works" className="iq-section" style={{ padding: '6rem 0', background: `linear-gradient(180deg,${C.gray50} 0%,#fff 100%)`, overflow: 'hidden' }}>
-        <div className="iq-container">
-          <div className="iq-fade-up iq-section-header" style={{ textAlign: 'center', maxWidth: 640, margin: '0 auto 4rem' }}>
-            <SectionTag> Process</SectionTag>
-            <h2 className="iq-heading-md" style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(1.875rem,4vw,2.75rem)', fontWeight: 800, color: C.teal600, lineHeight: 1.2, letterSpacing: '-.02em', marginBottom: '1rem' }}>
-              Up and running in <span style={{ color: C.teal500 }}>4 simple steps</span>
-            </h2>
-            <p className="iq-subtext" style={{ color: C.gray500, fontSize: '1.0625rem', lineHeight: 1.7 }}>Designed to be set up once and then get out of your way.</p>
-          </div>
-          <div className="iq-steps-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '2rem', position: 'relative' }}>
-            <div className="iq-steps-line" style={{ position: 'absolute', top: 28, left: 'calc(12.5% + 28px)', right: 'calc(12.5% + 28px)', height: 2, background: `linear-gradient(90deg,${C.teal200},${C.teal400},${C.teal200})` }} />
-            {[
-              { n: '1', title: 'Add Your Products', desc: 'Add your catalogue with pack sizes, lead times and distributor details. Import CSV or add manually.', delay: 'iq-d1' },
-              { n: '2', title: 'Tap Daily Sales', desc: 'Each evening tap + or − for your top 25 items. Under a minute. InventIQ records it all.', delay: 'iq-d2' },
-              { n: '3', title: 'Get Smart Alerts', desc: 'Nightly at 11 PM the forecasting engine runs and flags low stock with colour-coded urgency.', delay: 'iq-d3' },
-              { n: '4', title: 'Order via WhatsApp', desc: 'Review your list, tap "Send via WhatsApp" — a pre-filled message goes straight to your distributor.', delay: 'iq-d4' },
-            ].map(({ n, title, desc, delay }) => (
-              <div key={n} className={`iq-step-card iq-fade-up ${delay}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '1rem' }}>
-                <div className="iq-step-num" style={{ width: 56, height: 56, borderRadius: '50%', background: '#fff', border: `3px solid ${C.teal400}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Outfit',sans-serif", fontSize: '1.25rem', fontWeight: 800, color: C.teal600, position: 'relative', zIndex: 1, boxShadow: '0 4px 12px rgba(0,99,124,.2)' }}>{n}</div>
-                <div style={{ minWidth: 0 }}>
-                  <h3 className="iq-step-title" style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1rem', fontWeight: 700, color: C.teal600, marginBottom: '.35rem' }}>{title}</h3>
-                  <p className="iq-step-desc" style={{ fontSize: '.875rem', color: C.gray500, lineHeight: 1.6 }}>{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── ALERTS DEMO ─────────────────────────────────────────────────── */}
-      <section id="alerts-demo" className="iq-section" style={{ padding: '6rem 0', background: '#F3ECE9', overflow: 'hidden' }}>
-        <div className="iq-container">
-          <div className="iq-alerts-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5rem', alignItems: 'center' }}>
-            <div className="iq-fade-up" style={{ minWidth: 0 }}>
-              <div className="iq-alerts-card" style={{ background: C.gray50, border: `1px solid ${C.gray200}`, borderRadius: '1.5rem', padding: '1.5rem', boxShadow: '0 10px 15px -3px rgba(0,99,124,.08)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', marginBottom: '1.25rem', paddingBottom: '1rem', borderBottom: `1px solid ${C.gray200}` }}>
-                  <span style={{ fontSize: '1.1rem' }}>📋</span>
-                  <span style={{ fontWeight: 700, color: C.gray800, fontSize: '.9375rem' }}>Reorder Suggestions</span>
-                  <span style={{ marginLeft: 'auto', background: C.teal100, color: C.teal700, fontSize: '.75rem', fontWeight: 600, padding: '.25rem .625rem', borderRadius: 999, flexShrink: 0 }}>4 items</span>
-                </div>
-                {[
-                  { bg: '#fff1f2', bc: '#fecdd3', name: '🌾 Aashirvaad Atta 5kg', meta: 'Stock: 2 · Reorder at: 12 · Order: 30u (3 ctn)', ub: 'Critical', uc: '#dc2626', ub_bg: '#fee2e2' },
-                  { bg: '#fff7ed', bc: '#fed7aa', name: '🧴 Tata Tea Premium 500g', meta: 'Stock: 5 · Reorder at: 10 · Order: 15u (1 ctn)', ub: 'High', uc: '#ea580c', ub_bg: '#ffedd5' },
-                  { bg: '#fefce8', bc: '#fef08a', name: '🍜 Maggi Noodles Pack-10', meta: 'Stock: 8 · Reorder at: 12 · Order: 20u (2 ctn)', ub: 'Medium', uc: '#ca8a04', ub_bg: '#fef9c3' },
-                  { bg: C.teal50, bc: C.teal200, name: '🧈 Amul Butter 100g', meta: 'Stock: 14 · Reorder at: 15 · Order: 10u (1 ctn)', ub: 'Low', uc: C.teal700, ub_bg: C.teal100 },
-                ].map(({ bg, bc, name, meta, ub, uc, ub_bg }) => (
-                  <div key={name} className="iq-alert-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.75rem', padding: '.875rem 1rem', borderRadius: '.875rem', marginBottom: '.625rem', border: `1px solid ${bc}`, background: bg }}>
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontWeight: 600, fontSize: '.875rem', color: C.gray800 }}>{name}</div>
-                      <div style={{ fontSize: '.75rem', color: C.gray500, marginTop: 2, lineHeight: 1.45 }}>{meta}</div>
-                    </div>
-                    <span style={{ fontSize: '.6875rem', fontWeight: 700, padding: '.25rem .625rem', borderRadius: 999, textTransform: 'uppercase', letterSpacing: '.03em', background: ub_bg, color: uc, flexShrink: 0 }}>{ub}</span>
-                  </div>
-                ))}
-                <a href="#cta" className="iq-wabtn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.625rem', width: '100%', marginTop: '1rem', padding: '.875rem', background: '#25d366', color: '#fff', borderRadius: '.875rem', fontWeight: 700, fontSize: '.9375rem', textDecoration: 'none', transition: 'all .2s' }}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" /><path d="M11.893.066C5.635.066.548 5.154.548 11.412c0 2.011.525 3.899 1.443 5.536L.07 23.398l6.56-1.721a11.31 11.31 0 005.264 1.302c6.258 0 11.345-5.088 11.345-11.345 0-6.258-5.087-11.568-11.346-11.568zm0 20.754a9.384 9.384 0 01-4.79-1.31l-.344-.203-3.534.928.942-3.449-.223-.355a9.36 9.36 0 01-1.434-4.999c0-5.18 4.213-9.393 9.393-9.393 5.181 0 9.394 4.213 9.394 9.393 0 5.181-4.213 9.388-9.404 9.388z" /></svg>
-                  Send Order via WhatsApp
-                </a>
-              </div>
-            </div>
-            <div className="iq-fade-up iq-d2" style={{ minWidth: 0 }}>
-              <SectionTag> Smart Alerts</SectionTag>
-              <h2 className="iq-heading-md" style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(1.875rem,4vw,2.5rem)', fontWeight: 800, color: C.teal600, lineHeight: 1.2, letterSpacing: '-.02em', marginBottom: '1rem' }}>
-                Know <span style={{ color: C.teal500 }}>exactly</span> what<br />to order, and when
-              </h2>
-              <p className="iq-subtext" style={{ color: C.gray500, fontSize: '1.0625rem', lineHeight: 1.7, marginBottom: '1.75rem' }}>
-                InventIQ&apos;s forecasting engine runs every night at 11 PM IST and generates prioritised reorder suggestions based on your actual sales patterns — not guesswork.
-              </p>
-              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '1rem', padding: 0, margin: 0 }}>
-                {[
-                  'Safety stock calculated using statistical deviation (1.65σ) — prevents stockouts even during demand spikes.',
-                  'Reorder quantities rounded up to the nearest pack or carton size automatically.',
-                  'Salary-week and weekend demand boosts baked in — because Fridays really do sell more Maggi.',
-                  '1-tap WhatsApp deep link with pre-filled order message per distributor — zero manual typing.',
-                ].map((text, i) => (
-                  <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '.875rem', fontSize: '.9375rem', color: C.gray600 }}>
-                    <div style={{ width: 22, height: 22, borderRadius: '50%', background: C.teal100, color: C.teal600, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '.75rem', flexShrink: 0, marginTop: 1 }}>✓</div>
-                    <span>{text}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── FORECASTING ENGINE ──────────────────────────────────────────── */}
-      <section id="forecasting" className="iq-section" style={{ padding: '6rem 0', background: `linear-gradient(135deg,${C.teal950} 0%,${C.teal900} 100%)`, position: 'relative', overflow: 'hidden' }}>
-        <div className="iq-container">
-          <div className="iq-forecast-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5rem', alignItems: 'center' }}>
-            <div className="iq-fade-up" style={{ minWidth: 0 }}>
-              <SectionTagDark> Under the Hood</SectionTagDark>
-              <h2 className="iq-heading-md" style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(1.875rem,4vw,2.5rem)', fontWeight: 800, color: '#fff', lineHeight: 1.2, letterSpacing: '-.02em', marginBottom: '.75rem' }}>
-                The Forecasting<br />Engine Explained
-              </h2>
-              <p className="iq-subtext" style={{ color: 'rgba(255,255,255,.65)', fontSize: '1.0625rem', lineHeight: 1.7, marginBottom: '2rem' }}>
-                Our Weighted Moving Average algorithm is purpose-built for kirana stores — accounting for seasonal patterns, salary weeks, and lead times.
-              </p>
-              <Link to={isLoggedIn ? '/dashboard' : '/register'} className="iq-btn-primary iq-forecast-cta" style={btnPrimary}>
-                {isLoggedIn ? 'Open Dashboard →' : 'Try It Free →'}
+              <Link
+                to="/dashboard"
+                className="iq-shimmer-cta flex items-center justify-center gap-2 w-full min-h-[48px] rounded-xl bg-[#007AFF] hover:bg-[#0062CC] text-white text-sm font-bold shadow-md shadow-blue-500/25 transition"
+              >
+                <span>Go to Dashboard</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
+              <Link
+                to="/sales/quick-tap"
+                className="flex items-center justify-center w-full min-h-[44px] rounded-xl bg-white border border-slate-200 text-[#041C3A] text-sm font-bold"
+              >
+                Open Quick-Tap Sales
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/register"
+                className="iq-shimmer-cta flex items-center justify-center gap-2 w-full min-h-[48px] rounded-xl bg-[#007AFF] hover:bg-[#0062CC] text-white text-sm font-bold shadow-md shadow-blue-500/25 transition"
+              >
+                <span>Create Free Store Account</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/login"
+                className="flex items-center justify-center w-full min-h-[44px] rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-[#041C3A] text-sm font-bold shadow-2xs transition"
+              >
+                Login to Store
+              </Link>
+              <div className="flex items-center justify-center gap-4 pt-1 text-[11px] font-medium text-slate-500">
+                <Link to="/guide" className="hover:text-[#007AFF]">User Guide</Link>
+                <span>·</span>
+                <Link to="/faq" className="hover:text-[#007AFF]">FAQs</Link>
+                <span>·</span>
+                <Link to="/help" className="hover:text-[#007AFF]">Help</Link>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════════════════════
+          DESKTOP & TABLET FULL SAAS LANDING PAGE (md+)
+         ══════════════════════════════════════════════════════════════════════ */}
+      <div className="hidden md:block min-h-screen bg-white">
+      {/* ── SECTION 1: STICKY TOP NAVBAR (#FFFFFF) + SCROLL PROGRESS LINE ─ */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <a href="#home" className="flex items-center gap-2.5 shrink-0 group">
+            <BrandLogo size={34} className="transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3" />
+            <span className="font-heading text-lg font-extrabold text-[#041C3A] tracking-tight">
+              InventIQ
+            </span>
+          </a>
+
+          <nav className="hidden md:flex items-center gap-7" aria-label="Main navigation">
+            {NAV_LINKS.map((link) => (
+              <button
+                key={link.label}
+                type="button"
+                onClick={() => scrollToSection(link.href)}
+                className="text-sm font-medium text-[#4B5563] hover:text-[#041C3A] transition cursor-pointer"
+              >
+                {link.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="hidden md:flex items-center gap-3 shrink-0">
+            {isLoggedIn ? (
+              <>
+                <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-[#F8FAFC] pl-1.5 pr-3 py-1">
+                  <span className="w-6 h-6 rounded-full bg-gradient-to-br from-[#021D3A] to-[#007AFF] text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">
+                    {userInitials || 'IQ'}
+                  </span>
+                  <span className="text-xs font-bold text-[#041C3A] max-w-[130px] truncate">
+                    {userDisplayName}
+                  </span>
+                </div>
+                <Link
+                  to="/dashboard"
+                  className="inline-flex items-center gap-1.5 bg-[#007AFF] hover:bg-[#0062CC] text-white text-sm font-semibold px-4 py-2 rounded-md transition shadow-xs"
+                >
+                  <span>Go to Dashboard</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="text-sm font-semibold text-[#4B5563] hover:text-[#041C3A] transition"
+                >
+                  Login
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('#contact')}
+                  className="bg-[#041C3A] hover:bg-[#021D3A] text-white text-sm font-semibold px-4 py-2 rounded-md transition cursor-pointer shadow-xs"
+                >
+                  Contact Now
+                </button>
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className="md:hidden p-2 rounded-md border border-slate-200 text-[#041C3A] cursor-pointer"
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+
+          {/* Mobile Menu Drawer + Live Reading Progress Bar */}
+        {mobileMenuOpen && (
+          <div className="md:hidden bg-white border-t border-slate-100 px-4 py-4 space-y-2 shadow-lg">
+            {NAV_LINKS.map((link) => (
+              <button
+                key={link.label}
+                type="button"
+                onClick={() => scrollToSection(link.href)}
+                className="block w-full text-left px-3 py-2 rounded-md text-sm font-semibold text-[#041C3A] hover:bg-slate-50 cursor-pointer"
+              >
+                {link.label}
+              </button>
+            ))}
+            <div className="pt-3 border-t border-slate-100">
+              {isLoggedIn ? (
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#EEF5FF] border border-[#DBEAFE]">
+                    <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#021D3A] to-[#007AFF] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                      {userInitials || 'IQ'}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#041C3A] truncate">{userDisplayName}</p>
+                      {user?.storeName && (
+                        <p className="text-[11px] text-slate-500 truncate">{user.storeName}</p>
+                      )}
+                    </div>
+                  </div>
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-md bg-[#007AFF] text-white text-sm font-semibold"
+                  >
+                    <span>Go to Dashboard</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-center py-2.5 rounded-md border border-slate-200 text-sm font-semibold text-[#041C3A]"
+                  >
+                    Login
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('#contact')}
+                    className="py-2.5 rounded-md bg-[#041C3A] text-white text-sm font-semibold cursor-pointer"
+                  >
+                    Contact Now
+                  </button>
+                </div>
+              )}
             </div>
-            <div className="iq-fade-up iq-d2" style={{ display: 'flex', flexDirection: 'column', gap: '.875rem', minWidth: 0 }}>
-              {[
-                ['1', 'Pull last 28 days of sales for each product'],
-                ['2', 'Apply Weighted Moving Average — last 7 days, recent = higher weight'],
-                ['3', 'Apply seasonal multipliers: Weekend ×1.15, Salary week (1st–7th) ×1.25'],
-                ['4', 'Safety Stock = 1.65 × σ(daily_sales) × √(lead_time_days)'],
-                ['5', 'Reorder Point = (avg_daily × lead_time) + safety_stock'],
-                ['6', 'If currentStock ≤ reorderPoint → generate urgency-ranked suggestion'],
-                ['7', 'Order qty rounded up to nearest pack/carton → sent via WhatsApp'],
-              ].map(([n, text]) => (
-                <div key={n} className="iq-forecast-step" style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', padding: '1.125rem', borderRadius: '1rem', background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.08)' }}>
-                  <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(236,103,69,.18)', color: C.accent, fontWeight: 700, fontSize: '.875rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{n}</div>
-                  <div className="iq-forecast-text" style={{ fontSize: '.9375rem', color: 'rgba(255,255,255,.75)', lineHeight: 1.6, minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' }} dangerouslySetInnerHTML={{ __html: text.replace(/(Weighted Moving Average|seasonal multipliers|Safety Stock|Reorder Point|currentStock ≤ reorderPoint|rounded up|last 28 days)/g, '<strong style="color:#fff">$1</strong>') }} />
+          </div>
+        )}
+        {/* Dynamic Scroll Progress Hairline */}
+        <div
+          aria-hidden="true"
+          className="h-[2.5px] bg-gradient-to-r from-[#007AFF] via-[#38BDF8] to-[#021D3A] transition-[width] duration-150 ease-out"
+          style={{ width: `${scrollProgress}%` }}
+        />
+      </header>
+
+      {/* ── SECTION 2: HERO WITH ELECTRIC BLUE HORIZON GLOW & DASHBOARD ─── */}
+      <section id="home" className="relative bg-white pt-10 lg:pt-14 pb-16 overflow-hidden">
+        {/* Breathing #178AFE vertical-striped horizon glow behind mockup */}
+        <div
+          aria-hidden="true"
+          className="iq-glow-breath pointer-events-none absolute inset-x-0 top-[290px] h-[440px]"
+          style={{
+            backgroundImage: [
+              'radial-gradient(ellipse 80% 72% at 50% 55%, rgba(23, 138, 254, 0.42) 0%, rgba(0, 122, 255, 0.22) 45%, rgba(255,255,255,0) 76%)',
+              'repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0px, rgba(255,255,255,0.22) 1px, transparent 1px, transparent 42px)',
+            ].join(', '),
+          }}
+        />
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          {/* Top Social Proof Pill */}
+          <div className="inline-flex items-center gap-2 bg-white border border-slate-200 rounded-full pl-2 pr-4 py-1 shadow-2xs fade-up fade-up-d0">
+            <div className="flex items-center -space-x-2">
+              {['m1', 'm2', 'm3'].map((v) => (
+                <AvatarPortrait key={v} variant={v} className="w-6 h-6 rounded-full ring-2 ring-white" />
+              ))}
+            </div>
+            <span className="text-xs font-semibold text-[#4B5563]">
+              Built for Neighborhood Kirana Stores
+            </span>
+          </div>
+
+          {/* Signature Hero H1 with Kinetic Word Morph & Animated Selection Frame */}
+          <h1 className="mt-6 font-heading text-5xl md:text-6xl font-bold text-[#041C3A] tracking-tight leading-[1.14] max-w-4xl mx-auto fade-up fade-up-d1">
+            All-in-One Kirana Sales, Reorder
+            <br /> &amp; Inventory <HeroKineticSelection />
+          </h1>
+
+          {/* 2-line Subtitle + Dynamic Live Telemetry Ticker */}
+          <p className="mt-5 text-base text-[#4B5563] max-w-2xl mx-auto leading-relaxed fade-up fade-up-d2">
+            Log daily cash sales in 60 seconds by tap or Hinglish voice, scan supplier bills with
+            Batch &amp; Expiry OCR, and automate 1-click WhatsApp carton reorders.
+          </p>
+
+          <div className="mt-4 flex justify-center fade-up fade-up-d2">
+            <HeroLiveTicker />
+          </div>
+
+          {/* Dual CTA Buttons */}
+          <div className="mt-5 sm:mt-7 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 fade-up fade-up-d2">
+            {isLoggedIn ? (
+              <>
+                <Link
+                  to="/dashboard"
+                  className="iq-shimmer-cta inline-flex items-center gap-1.5 bg-[#007AFF] hover:bg-[#0066d6] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 sm:px-6 sm:py-3 rounded-md shadow-sm transition"
+                >
+                  <span>Go to Dashboard</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/sales/quick-tap"
+                  className="bg-white hover:bg-slate-50 border border-slate-200 text-[#041C3A] text-xs sm:text-sm font-semibold px-4 py-2.5 sm:px-6 sm:py-3 rounded-md transition"
+                >
+                  Quick-Tap Sales
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/register"
+                  className="iq-shimmer-cta bg-[#007AFF] hover:bg-[#0066d6] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 sm:px-6 sm:py-3 rounded-md shadow-sm transition"
+                >
+                  Start Free Trial
+                </Link>
+                <Link
+                  to="/dashboard"
+                  className="bg-white hover:bg-slate-50 border border-slate-200 text-[#041C3A] text-xs sm:text-sm font-semibold px-4 py-2.5 sm:px-6 sm:py-3 rounded-md transition"
+                >
+                  Live Demo
+                </Link>
+              </>
+            )}
+          </div>
+
+          {/* Interactive SaaS Dashboard Window Preview + Floating Desktop Edge Widgets */}
+          <div className="relative max-w-5xl mx-auto mt-6 sm:mt-11 lg:px-6 fade-up fade-up-d3">
+            <HeroDashboardMockup />
+
+            {/* Left Floating Metric Card (desktop edge overlay) */}
+            <div className="iq-float-slow hidden lg:block absolute -left-4 bottom-10 w-44 bg-white rounded-xl shadow-xl border border-slate-100 p-4 text-center">
+              <p className="text-[11px] font-bold text-[#041C3A] mb-2">Stock Health</p>
+              <DonutRing percent={87} color="#007AFF" trackColor="#DBEAFE" size={62} />
+              <div className="mt-3 pt-2.5 border-t border-slate-100 grid grid-cols-2 gap-2 text-[10px]">
+                <div>
+                  <p className="text-[#64748B]">Buffer</p>
+                  <p className="font-extrabold text-[#041C3A]">1.65σ</p>
+                </div>
+                <div>
+                  <p className="text-[#64748B]">Service</p>
+                  <p className="font-extrabold text-[#007AFF]">95%</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Floating Metric Card (desktop edge overlay) */}
+            <div className="iq-float-alt hidden lg:block absolute -right-4 bottom-16 w-44 bg-white rounded-xl shadow-xl border border-slate-100 p-4 text-center">
+              <p className="text-[11px] font-bold text-[#041C3A] mb-2">Restock Progress</p>
+              <DonutRing percent={73} color="#007AFF" trackColor="#E2E8F0" size={62} />
+              <div className="mt-3 flex items-center justify-center gap-3 text-[10px] text-[#4B5563]">
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#007AFF]" /> Ordered
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-slate-200" /> Pending
+                </span>
+              </div>
+            </div>
+
+            {/* Compact 1-line Mobile App KPI strip under preview */}
+            <div className="mt-3 flex items-center justify-center gap-4 text-[11px] font-semibold text-[#4B5563] lg:hidden">
+              <span className="inline-flex items-center bg-white px-3 py-1 rounded-full border border-slate-200/80 shadow-2xs">
+                87% Stock Health
+              </span>
+              <span className="inline-flex items-center bg-white px-3 py-1 rounded-full border border-slate-200/80 shadow-2xs">
+                73% Restocked
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 3: TRUSTED ECOSYSTEM CAPABILITY STRIP (#FFFFFF) ──────── */}
+      <section className="bg-white py-6 sm:py-12 border-b border-slate-50">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center">
+          <p className="text-[11px] sm:text-sm font-semibold text-[#64748B]">
+            Built for India&apos;s Modern Kirana &amp; Wholesale Ecosystem
+          </p>
+
+          <div className="mt-3 sm:mt-6 flex flex-wrap items-center justify-center gap-2 sm:gap-x-6 sm:gap-y-3">
+            {ECOSYSTEM_ROW_1.map((item) => (
+              <span
+                key={item}
+                className="inline-flex items-center px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-slate-50 border border-slate-200/80 text-[11px] sm:text-xs font-bold text-[#041C3A]"
+              >
+                {item}
+              </span>
+            ))}
+          </div>
+
+          <div className="mt-2 sm:mt-3 flex flex-wrap items-center justify-center gap-2 sm:gap-x-6 sm:gap-y-3">
+            {ECOSYSTEM_ROW_2.map((item) => (
+              <span
+                key={item}
+                className="inline-flex items-center px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[#F8FAFC] border border-slate-200/70 text-[11px] sm:text-xs font-semibold text-[#4B5563]"
+              >
+                {item}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 4: ABOUT / VALUE SPLIT SECTION (#FFFFFF) ────────────── */}
+      <section id="about" className="bg-white py-9 sm:py-14 lg:py-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-10 lg:gap-12 items-center">
+            <div>
+              <SparklePill>ABOUT INVENTIQ</SparklePill>
+              <h2 className="mt-3 sm:mt-4 font-heading text-xl sm:text-3xl lg:text-4xl font-bold text-[#041C3A] tracking-tight leading-tight">
+                Ultimate Application for Managing Kirana Sales, Stock &amp; Reorders
+              </h2>
+              <p className="mt-3 sm:mt-4 text-xs sm:text-base text-[#4B5563] leading-relaxed">
+                InventIQ turns everyday shopkeeper cash sales and supplier paper bills into a
+                forward-looking inventory co-pilot. Log daily sales by tap, Hinglish/Hindi voice, or
+                Vyapar CSV, adjust safety buffers for late distributors, and avoid expired or dead
+                shelf stock.
+              </p>
+
+              <div className="mt-5 sm:mt-8 flex flex-wrap items-center gap-6 sm:gap-10">
+                <div>
+                  <p className="font-heading text-2xl sm:text-4xl font-extrabold text-[#041C3A] tracking-tight">
+                    <AnimatedNumber value={60} duration={900} />
+                    <span className="text-[#007AFF]">sec</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] sm:text-sm font-medium text-[#64748B]">
+                    Top-25 Quick-Tap Sales Entry
+                  </p>
+                </div>
+
+                <div>
+                  <p className="font-heading text-2xl sm:text-4xl font-extrabold text-[#041C3A] tracking-tight">
+                    <AnimatedNumber value={28} duration={950} />
+                    <span className="text-[#007AFF]">days</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] sm:text-sm font-medium text-[#64748B]">
+                    Rolling WMA Demand Horizon
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <ScrollReveal delay={120}>
+              <div className="rounded-2xl overflow-hidden border border-slate-100 shadow-lg bg-slate-50 group">
+                <img
+                  src="/landing/newsletter-owners.jpg"
+                  alt="Kirana store owners reviewing wholesale inventory and tablet orders"
+                  className="w-full h-[180px] sm:h-[300px] lg:h-[360px] object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
+                />
+              </div>
+            </ScrollReveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 5: INTERACTIVE MAIN FEATURES SHOWCASE (#FAF8F4) ─────── */}
+      <section id="features" className="bg-[#FAF8F4] py-9 sm:py-14 lg:py-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto">
+            <SparklePill>MAIN FEATURES</SparklePill>
+            <h2 className="mt-3 sm:mt-4 font-heading text-xl sm:text-3xl lg:text-4xl font-bold text-[#041C3A] tracking-tight leading-tight">
+              Your Store Intelligence Gets Better
+              <br className="hidden sm:inline" /> And Better Over Time.
+            </h2>
+          </div>
+
+          {/* Mobile Compact Horizontal Tab Pills (< lg) so phone users don't scroll past 5 stacked boxes */}
+          <div className="mt-5 flex lg:hidden items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+            {MAIN_FEATURE_TABS.map((tab, idx) => {
+              const isActive = activeFeatureIdx === idx;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveFeatureIdx(idx)}
+                  className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-bold border transition cursor-pointer ${
+                    isActive
+                      ? 'bg-[#007AFF] text-white border-[#007AFF] shadow-xs'
+                      : 'bg-white text-[#041C3A] border-slate-200'
+                  }`}
+                >
+                  {tab.title}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 lg:mt-12 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            {/* Desktop Left Column: 5 Interactive Clickable Tab Cards (~40%) */}
+            <div className="hidden lg:block lg:col-span-5 space-y-3">
+              {MAIN_FEATURE_TABS.map((tab, idx) => {
+                const isActive = activeFeatureIdx === idx;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveFeatureIdx(idx)}
+                    className={`w-full text-left rounded-xl transition cursor-pointer ${
+                      isActive
+                        ? 'bg-white border-2 border-[#007AFF] p-5 shadow-sm'
+                        : 'bg-white border border-slate-200 p-4 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className={`text-sm font-bold ${
+                          isActive ? 'text-[#007AFF]' : 'text-[#041C3A]'
+                        }`}
+                      >
+                        {tab.title}
+                      </span>
+                      {isActive ? (
+                        <ArrowUpRight className="w-4 h-4 text-[#007AFF] shrink-0" />
+                      ) : (
+                        <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
+                      )}
+                    </div>
+                    {isActive && (
+                      <p className="mt-2.5 text-xs sm:text-sm text-[#4B5563] leading-relaxed">
+                        {tab.description}
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right Column: Dynamic Framed UI Preview (~60%) */}
+            <div className="lg:col-span-7">
+              <FeaturePreviewPanel tab={activeFeature} />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 6: 6 CORE MODULES PASTEL-MESH GRID (#FFFFFF) ────────── */}
+      <section id="modules" className="bg-white py-9 sm:py-14 lg:py-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto">
+            <SparklePill>CORE MODULES</SparklePill>
+            <h2 className="mt-3 sm:mt-4 font-heading text-xl sm:text-3xl lg:text-4xl font-bold text-[#041C3A] tracking-tight leading-tight">
+              Core Modules to Simplify and
+              <br className="hidden sm:inline" /> Grow Your Kirana Business
+            </h2>
+          </div>
+
+          <div className="mt-6 sm:mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 lg:gap-6">
+            {CORE_MODULES.map((mod, idx) => {
+              const Icon = MODULE_ICONS[mod.iconName];
+              return (
+                <ScrollReveal key={mod.title} delay={idx * 65}>
+                  <SpotlightCard
+                    className={`rounded-2xl border border-slate-100 bg-gradient-to-b ${mod.wash} p-4 text-left flex items-start gap-3.5 sm:block sm:p-7 lg:p-8 sm:text-center shadow-2xs h-full`}
+                  >
+                    <div className="relative z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#007AFF] text-white sm:mx-auto flex items-center justify-center shadow-sm shrink-0">
+                      <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </div>
+                    <div className="relative z-10 min-w-0">
+                      <h3 className="sm:mt-5 font-heading text-sm sm:text-lg font-bold text-[#041C3A]">
+                        {mod.title}
+                      </h3>
+                      <p className="mt-1 sm:mt-2.5 text-xs sm:text-sm text-[#4B5563] leading-relaxed">
+                        {mod.description}
+                      </p>
+                    </div>
+                  </SpotlightCard>
+                </ScrollReveal>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 7: DARK NAVY WORKFLOW SHOWCASE BANNER (#021D3A) ──────── */}
+      <section className="relative bg-[#021D3A] text-white py-9 sm:py-14 lg:py-20 overflow-hidden">
+        {/* Deep blue organic background wave */}
+        <svg
+          viewBox="0 0 1440 360"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full opacity-45"
+        >
+          <path
+            d="M0 90 C360 190, 720 -20, 1440 120 L1440 360 L0 360 Z"
+            fill="#063160"
+          />
+        </svg>
+
+        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-[270px_1fr] gap-5 md:gap-10 lg:gap-12 items-center">
+            {/* Desktop Square Portrait */}
+            <div className="hidden md:block rounded-2xl overflow-hidden border border-white/15 shadow-2xl mx-auto w-full max-w-[270px]">
+              <img
+                src="/landing/hero-storekeeper.jpg"
+                alt="Kirana shopkeeper inspecting stocked grocery aisles with tablet"
+                className="w-full h-[290px] object-cover object-top"
+              />
+            </div>
+
+            <div>
+              <div key={activeStoryIdx} className="iq-panel-enter">
+                {/* Compact Mobile Author/Photo Header (< md) */}
+                <div className="flex md:hidden items-center gap-3 mb-3">
+                  <img
+                    src="/landing/hero-storekeeper.jpg"
+                    alt="Kirana shopkeeper"
+                    className="w-12 h-12 rounded-xl object-cover object-top border border-white/20 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-semibold text-sky-200">
+                      {activeStory.store}
+                    </span>
+                    <p className="text-xs font-bold text-white mt-0.5 truncate">{activeStory.author}</p>
+                  </div>
+                </div>
+
+                <div className="hidden md:block text-5xl font-serif text-white/25 leading-none select-none">“</div>
+                <span className="hidden md:inline-block mt-1 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-sky-200">
+                  {activeStory.store}
+                </span>
+                <blockquote className="mt-1 md:mt-4 text-sm sm:text-xl md:text-2xl font-medium leading-relaxed text-white">
+                  {activeStory.quote}
+                </blockquote>
+
+                <div className="hidden md:block mt-6">
+                  <p className="text-sm font-bold text-white">{activeStory.author}</p>
+                  <p className="text-xs text-slate-300 mt-0.5">{activeStory.role}</p>
+                </div>
+              </div>
+
+              <div className="mt-4 md:mt-6 flex items-center justify-between md:justify-start gap-3">
+                <p className="md:hidden text-[11px] text-slate-300">{activeStory.role}</p>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => cycleStory(-1)}
+                    aria-label="Previous workflow story"
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-white/20 hover:bg-white/10 flex items-center justify-center transition cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => cycleStory(1)}
+                    aria-label="Next workflow story"
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-white/20 hover:bg-white/10 flex items-center justify-center transition cursor-pointer"
+                  >
+                    <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 8: CONTACT US SPLIT CARD (#FFFFFF) ──────────────────── */}
+      <section id="contact" className="bg-white py-9 sm:py-14 lg:py-20">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-xl mx-auto mb-6 sm:mb-10">
+            <SparklePill>CONTACT NOW</SparklePill>
+            <h2 className="mt-3 sm:mt-4 font-heading text-xl sm:text-3xl lg:text-4xl font-bold text-[#041C3A] tracking-tight">
+              We&apos;d Love to Hear From You
+            </h2>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4">
+            {/* Left Image Panel with Midnight Navy Bottom Overlay */}
+            <div className="md:col-span-5 relative rounded-xl overflow-hidden min-h-[145px] sm:min-h-[220px] md:min-h-[380px]">
+              <img
+                src="/landing/newsletter-owners.jpg"
+                alt="InventIQ store support team"
+                className="w-full h-full object-cover object-top"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#021D3A]/95 via-[#021D3A]/50 to-transparent flex flex-col justify-end p-4 sm:p-6 text-white">
+                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-sky-300">
+                  Built for India
+                </p>
+                <p className="text-xs sm:text-sm font-medium mt-0.5 text-white/95">
+                  Kirana Retail Onboarding &amp; Support
+                </p>
+
+                <p className="hidden sm:block text-xs font-bold uppercase tracking-wider text-sky-300 mt-5">
+                  Get in Touch
+                </p>
+                <p className="hidden sm:block text-sm text-white/95 mt-1">
+                  Use the contact form or in-app settings
+                </p>
+                <p className="hidden sm:block text-xs text-slate-300 mt-0.5">
+                  Web PWA &amp; Android Ready · MongoDB Atlas Synced
+                </p>
+              </div>
+            </div>
+
+            {/* Right Form Panel */}
+            <div className="md:col-span-7 p-3 sm:p-6 lg:p-7">
+              <h3 className="font-heading text-lg sm:text-xl font-bold text-[#041C3A]">Get in Touch</h3>
+              <p className="mt-1 text-xs sm:text-sm text-[#64748B]">
+                Questions about onboarding products, CSV imports, or OCR invoices? Send us a note.
+              </p>
+
+              <form onSubmit={handleContactSubmit} className="mt-4 space-y-3 sm:space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div>
+                    <label
+                      htmlFor="contact-name"
+                      className="block text-[11px] font-bold uppercase tracking-wider text-[#4B5563] mb-1"
+                    >
+                      Name
+                    </label>
+                    <input
+                      id="contact-name"
+                      name="name"
+                      type="text"
+                      value={contactForm.name}
+                      onChange={handleContactChange}
+                      placeholder="Ramesh Kumar"
+                      className="w-full px-3 py-2 text-sm rounded-md border border-slate-200 text-[#041C3A] placeholder-slate-400 focus:border-[#007AFF] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="contact-email"
+                      className="block text-[11px] font-bold uppercase tracking-wider text-[#4B5563] mb-1"
+                    >
+                      Email
+                    </label>
+                    <input
+                      id="contact-email"
+                      name="email"
+                      type="email"
+                      value={contactForm.email}
+                      onChange={handleContactChange}
+                      placeholder="owner@store.com"
+                      className="w-full px-3 py-2 text-sm rounded-md border border-slate-200 text-[#041C3A] placeholder-slate-400 focus:border-[#007AFF] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="contact-store"
+                      className="block text-[11px] font-bold uppercase tracking-wider text-[#4B5563] mb-1"
+                    >
+                      Shop Name
+                    </label>
+                    <input
+                      id="contact-store"
+                      name="storeName"
+                      type="text"
+                      value={contactForm.storeName}
+                      onChange={handleContactChange}
+                      placeholder="Om Sai Kirana"
+                      className="w-full px-3 py-2 text-sm rounded-md border border-slate-200 text-[#041C3A] placeholder-slate-400 focus:border-[#007AFF] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="contact-phone"
+                      className="block text-[11px] font-bold uppercase tracking-wider text-[#4B5563] mb-1"
+                    >
+                      Phone
+                    </label>
+                    <input
+                      id="contact-phone"
+                      name="phone"
+                      type="tel"
+                      value={contactForm.phone}
+                      onChange={handleContactChange}
+                      placeholder="+91 98765 43210"
+                      className="w-full px-3 py-2 text-sm rounded-md border border-slate-200 text-[#041C3A] placeholder-slate-400 focus:border-[#007AFF] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-message"
+                    className="block text-[11px] font-bold uppercase tracking-wider text-[#4B5563] mb-1"
+                  >
+                    Message
+                  </label>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    rows={2}
+                    value={contactForm.message}
+                    onChange={handleContactChange}
+                    placeholder="Tell us about your store workflow or question..."
+                    className="w-full px-3 py-2 text-sm rounded-md border border-slate-200 text-[#041C3A] placeholder-slate-400 focus:border-[#007AFF] focus:outline-none resize-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto bg-[#007AFF] hover:bg-[#0066d6] text-white text-sm font-semibold px-6 py-2.5 rounded-md shadow-xs transition cursor-pointer"
+                >
+                  Send Message
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 9: CONVERSATIONAL STAGGERED CHAT-STYLE FAQ (#FAF8F4) ─── */}
+      <section id="faq" className="bg-[#FAF8F4] py-9 sm:py-14 lg:py-20">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-6 sm:mb-10">
+            <SparklePill>TRENDING FAQS</SparklePill>
+            <h2 className="mt-3 sm:mt-4 font-heading text-xl sm:text-3xl lg:text-4xl font-bold text-[#041C3A] tracking-tight">
+              Frequently Asked Questions
+            </h2>
+          </div>
+
+          <div className="max-w-2xl mx-auto space-y-3 sm:space-y-4">
+            {CHAT_FAQS.map((item, idx) => {
+              const isOpen = openFaqIdx === idx;
+              return (
+                <div key={item.code} className="space-y-2">
+                  <div className="flex items-start gap-2.5 sm:gap-3">
+                    <span className="mt-2.5 sm:mt-3.5 text-[11px] sm:text-xs font-extrabold text-[#64748B] w-5 sm:w-6 shrink-0">
+                      {item.code}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIdx((prev) => (prev === idx ? -1 : idx))}
+                      aria-expanded={isOpen}
+                      className={`text-left bg-white rounded-xl px-3.5 py-2.5 sm:px-5 sm:py-3.5 shadow-sm border transition cursor-pointer max-w-lg ${
+                        isOpen
+                          ? 'border-[#007AFF] text-[#041C3A]'
+                          : 'border-slate-100 text-[#041C3A] hover:border-slate-200'
+                      }`}
+                    >
+                      <span className="text-xs sm:text-sm font-semibold leading-snug">
+                        {item.question}
+                      </span>
+                    </button>
+                  </div>
+
+                  {isOpen && (
+                    <div className="iq-reply-pop flex items-end justify-end gap-2 sm:gap-3 pl-5 sm:pl-14">
+                      <div className="bg-white rounded-xl px-3.5 py-2.5 sm:px-5 sm:py-3.5 shadow-sm border border-[#BFDBFE] text-xs sm:text-sm text-[#4B5563] leading-relaxed max-w-lg">
+                        {item.answer}
+                      </div>
+                      <span className="mb-2.5 sm:mb-3 text-[11px] sm:text-xs font-extrabold text-[#007AFF] shrink-0">
+                        Ans
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 10: COMPACT MOBILE / DESKTOP WATERMARK FOOTER (#021D3A) */}
+      <footer className="relative bg-[#021D3A] text-white pt-8 pb-5 sm:pt-14 sm:pb-6 overflow-hidden">
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-10 pb-6 sm:pb-16 lg:pb-24">
+            {/* Left Newsletter + Consent */}
+            <div className="md:col-span-5">
+              <a href="#home" className="inline-flex items-center gap-2 group">
+                <BrandLogo size={32} className="transition-transform duration-200 group-hover:scale-105" />
+                <span className="font-heading text-base sm:text-lg font-extrabold tracking-tight text-white">
+                  InventIQ
+                </span>
+              </a>
+
+              <p className="mt-3 sm:mt-5 text-xs sm:text-sm font-semibold text-white">Subscribe for Store Tips</p>
+              <form onSubmit={handleFooterSubscribe} className="mt-2 sm:mt-3 max-w-sm space-y-2 sm:space-y-3">
+                <div className="flex items-center bg-[#0B2A4D] border border-white/10 rounded-md overflow-hidden p-1">
+                  <label htmlFor="footer-email" className="sr-only">
+                    Email address
+                  </label>
+                  <input
+                    id="footer-email"
+                    type="email"
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
+                    placeholder="Email address"
+                    className="flex-1 bg-transparent px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm text-white placeholder-slate-400 outline-none"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Subscribe"
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded bg-[#007AFF] hover:bg-[#0066d6] text-white flex items-center justify-center transition shrink-0 cursor-pointer"
+                  >
+                    <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </button>
+                </div>
+
+                <label className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={agreedPolicy}
+                    onChange={(e) => setAgreedPolicy(e.target.checked)}
+                    className="rounded border-white/20 bg-[#0B2A4D] text-[#007AFF]"
+                  />
+                  <span>
+                    I agree to the{' '}
+                    <Link to="/privacy" className="underline hover:text-white">
+                      Privacy Policy
+                    </Link>
+                  </span>
+                </label>
+              </form>
+            </div>
+
+            {/* Right 3 Link Columns (Fits side-by-side in 1 compact row even on phones) */}
+            <div className="md:col-span-7 grid grid-cols-3 gap-3 sm:gap-8">
+              {FOOTER_COLUMNS.map((col) => (
+                <div key={col.title}>
+                  <h3 className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-2 sm:mb-3.5">
+                    {col.title}
+                  </h3>
+                  <ul className="space-y-1.5 sm:space-y-2.5 text-[11px] sm:text-sm text-slate-300">
+                    {col.links.map((item) => {
+                      let resolvedTo = item.to;
+                      let resolvedLabel = item.label;
+                      if (isLoggedIn && item.to === '/login') {
+                        resolvedTo = '/dashboard';
+                        resolvedLabel = 'Dashboard';
+                      } else if (isLoggedIn && item.to === '/register') {
+                        resolvedTo = '/sales/quick-tap';
+                        resolvedLabel = 'Quick-Tap';
+                      }
+                      return (
+                        <li key={item.label}>
+                          {resolvedTo ? (
+                            <Link to={resolvedTo} className="hover:text-white transition truncate block">
+                              {resolvedLabel}
+                            </Link>
+                          ) : item.external ? (
+                            <a
+                              href={item.external}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="hover:text-white transition truncate block"
+                            >
+                              {resolvedLabel}
+                            </a>
+                          ) : (
+                            <a href={item.href} className="hover:text-white transition truncate block">
+                              {resolvedLabel}
+                            </a>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
               ))}
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* ── CTA ─────────────────────────────────────────────────────────── */}
-      <section id="cta" className="iq-section" style={{ padding: '6rem 0', background: `linear-gradient(135deg,${C.teal700} 0%,${C.teal600} 50%,${C.teal400} 100%)`, position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', width: 600, height: 600, borderRadius: '50%', background: 'rgba(255,255,255,.06)', top: -200, right: -200 }} />
-        <div className="iq-container" style={{ position: 'relative', zIndex: 1 }}>
-          <div className="iq-fade-up" style={{ textAlign: 'center' }}>
-            <h2 className="iq-heading-lg" style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(2rem,5vw,3.25rem)', fontWeight: 900, color: '#fff', lineHeight: 1.15, letterSpacing: '-.02em', marginBottom: '1.25rem' }}>
-              Ready to take control<br />of your inventory?
-            </h2>
-            <p className="iq-subtext" style={{ fontSize: '1.125rem', color: 'rgba(255,255,255,.8)', maxWidth: 520, margin: '0 auto 2.5rem', lineHeight: 1.7 }}>
-              Set up in minutes, runs free forever. Never run out of stock again.
-            </p>
-            <div className="iq-cta-actions" style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-              {isLoggedIn ? (
-                <Link to="/dashboard" className="iq-btn-white" style={btnWhite}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>
-                  Open Store Dashboard →
-                </Link>
-              ) : (
-                <>
-                  <Link to="/register" className="iq-btn-white" style={btnWhite}>
-                    {/* <img src="/icon.svg" alt="" style={{ width: 19, height: 19, borderRadius: 5, flexShrink: 0 }} /> */}
-                    Launch InventIQ Free
-                  </Link>
-                  <Link to="/login" className="iq-btn-ghost" style={btnGhost}>Already have an account? Login →</Link>
-                </>
-              )}
-            </div>
+          <div className="border-t border-white/10 pt-3.5 sm:pt-5 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] sm:text-xs text-slate-400 text-center">
+            <p>© 2026 InventIQ. All rights reserved.</p>
+            <p className="hidden sm:block">Built for Neighborhood Kirana Retailers</p>
           </div>
         </div>
-      </section>
 
-      <SiteFooter />
-
-      <button
-        type="button"
-        onClick={scrollToTop}
-        className="iq-scroll-top-btn"
-        aria-label="Scroll to top"
-        title="Scroll to top"
-        style={{
-          opacity: showScrollTop ? 1 : 0,
-          transform: showScrollTop ? 'translateY(0) scale(1)' : 'translateY(16px) scale(0.8)',
-          pointerEvents: showScrollTop ? 'auto' : 'none',
-          visibility: showScrollTop ? 'visible' : 'hidden',
-        }}
-      >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M18 15l-6-6-6 6" />
-        </svg>
-      </button>
-
+        {/* Giant INVENTIQ Watermark Layer (Desktop / Tablet only) */}
+        <FooterWatermark />
+      </footer>
+      </div>
     </div>
   );
 }

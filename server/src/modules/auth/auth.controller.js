@@ -80,12 +80,15 @@ async function register(req, res, next) {
 }
 
 /**
- * POST /api/auth/login  — phone + password (unchanged, works for all users)
+ * POST /api/auth/login  — Indian phone number + password ONLY (works for all users)
  */
 async function login(req, res, next) {
   try {
     const { phone, password } = req.body;
-    const { accessToken, refreshToken, user } = await authService.loginUser({ phone, password });
+    const { accessToken, refreshToken, user } = await authService.loginUser({
+      phone,
+      password,
+    });
     res.cookie('refreshToken', refreshToken, REFRESH_COOKIE_OPTIONS);
     return sendSuccess(res, { accessToken, user }, 'Login successful');
   } catch (err) {

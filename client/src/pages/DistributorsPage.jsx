@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   RotateCcw,
   Calendar,
-  Sparkles,
 } from 'lucide-react';
 import apiClient from '../api/client';
 import LoadingSpinner from '../components/shared/LoadingSpinner';
@@ -301,7 +300,7 @@ export default function DistributorsPage() {
                           background:
                             delayBuffer > 0.5
                               ? 'linear-gradient(135deg,#f97316,#ea580c)'
-                              : 'linear-gradient(135deg,#00637C,#004F64)',
+                              : 'linear-gradient(135deg,#021D3A,#007AFF)',
                           color: '#fff',
                         }}
                       >
@@ -351,21 +350,22 @@ export default function DistributorsPage() {
                     </div>
 
                     {/* Dynamic Lead Time vs Promised Comparison */}
-                    <div className="grid grid-cols-2 gap-2 text-xs bg-gray-50/90 p-2.5 rounded-xl border border-gray-100">
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-[#F5F7FA] p-2.5 rounded-xl border border-slate-100">
                       <div>
-                        <span className="text-[10px] text-gray-400 block font-semibold uppercase">Promised</span>
-                        <span className="font-bold text-gray-700">{promisedDays} days</span>
+                        <span className="text-[10px] text-slate-400 block font-semibold uppercase">Promised</span>
+                        <span className="font-bold text-[#041C3A] nums">{promisedDays} days</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-gray-400 block font-semibold uppercase">Actual (AI)</span>
+                        <span className="text-[10px] text-slate-400 block font-semibold uppercase">Actual (AI)</span>
                         <span
-                          className={`font-bold flex items-center gap-1 ${delayBuffer > 0.5 ? 'text-red-600' : 'text-emerald-700'
-                            }`}
+                          className={`font-bold flex items-center gap-1 nums ${
+                            delayBuffer > 0.5 ? 'text-[#B91C1C]' : 'text-[#15803D]'
+                          }`}
                         >
                           {actualDays}d
                           {delayBuffer > 0.5 && (
                             <span
-                              className="text-[10px] font-bold bg-red-100 text-red-700 px-1.5 py-0.2 rounded"
+                              className="text-[10px] font-bold bg-[#FEE2E2] text-[#B91C1C] px-1.5 py-0.5 rounded-full"
                               title={`+${delayBuffer} days extra safety stock buffer added`}
                             >
                               +{delayBuffer}d
@@ -377,25 +377,25 @@ export default function DistributorsPage() {
 
                     {/* Delay Warning Pill */}
                     {delayBuffer > 0.5 && (
-                      <div className="flex items-center gap-1 text-[11px] text-red-700 font-semibold bg-red-50 border border-red-200/80 px-2 py-1 rounded-lg">
-                        <AlertTriangle size={12} className="shrink-0 text-red-600" />
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#B91C1C] font-semibold bg-[#FEE2E2]/70 border border-red-200 px-2.5 py-1 rounded-xl">
+                        <AlertTriangle size={12} className="shrink-0 text-[#B91C1C]" />
                         <span className="truncate">Safety buffer expanded by +{delayBuffer}d</span>
                       </div>
                     )}
                   </div>
 
                   {/* Min order & Categories */}
-                  <div className="text-xs text-gray-500 space-y-1 pt-1">
+                  <div className="text-xs text-slate-500 space-y-1 pt-1">
                     <div className="flex items-center justify-between text-[11px]">
                       <span>Min. wholesale order</span>
-                      <strong className="text-gray-800 font-bold">₹{d.minimumOrderValue ?? 0}</strong>
+                      <strong className="text-[#041C3A] font-bold nums">₹{d.minimumOrderValue ?? 0}</strong>
                     </div>
                     {d.categories?.length > 0 && (
                       <div className="flex flex-wrap gap-1 pt-1">
                         {d.categories.map((cat) => (
                           <span
                             key={cat}
-                            className="bg-primary-50 text-primary-700 border border-primary-100 px-2 py-0.5 rounded-full text-[10.5px] font-semibold"
+                            className="bg-[#EEF5FF] text-[#007AFF] border border-[#DBEAFE] px-2 py-0.5 rounded-full text-[10.5px] font-semibold"
                           >
                             {cat}
                           </span>
@@ -409,9 +409,9 @@ export default function DistributorsPage() {
                 <button
                   type="button"
                   onClick={() => openScorecard(d)}
-                  className="w-full py-2 px-3 rounded-xl border border-gray-200 hover:border-primary-500 bg-white hover:bg-primary-50/50 text-gray-700 hover:text-primary-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs mt-1"
+                  className="w-full min-h-[40px] py-2 px-3 rounded-xl border border-slate-200 hover:border-[#007AFF] bg-white hover:bg-[#EEF5FF] text-[#041C3A] hover:text-[#007AFF] text-xs font-bold flex items-center justify-center gap-1.5 transition-all mt-1"
                 >
-                  <Clock size={14} className="text-primary-600 shrink-0" />
+                  <Clock size={14} className="text-[#007AFF] shrink-0" />
                   <span>Scorecard &amp; Delivery Log</span>
                 </button>
               </div>
@@ -430,34 +430,36 @@ export default function DistributorsPage() {
           <div className="space-y-4">
             {/* KPI Summary strip */}
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
-                <span className="text-[10px] text-gray-400 font-bold block uppercase tracking-wider">Promised</span>
-                <span className="text-base sm:text-lg font-bold text-gray-800 mt-0.5 block">
+              <div className="p-3 bg-[#F5F7FA] rounded-xl border border-slate-100">
+                <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Promised</span>
+                <span className="text-base sm:text-lg font-bold text-[#041C3A] mt-0.5 block nums">
                   {scorecardDistributor.deliveryDays || 2}d
                 </span>
-                <span className="text-[10px] text-gray-400 font-medium">Wholesale SLA</span>
+                <span className="text-[10px] text-slate-400 font-medium">Wholesale SLA</span>
               </div>
               <div
-                className={`p-3 rounded-xl border ${(scorecardDistributor.delayBufferDays || 0) > 0.5
-                    ? 'bg-red-50/80 border-red-200'
-                    : 'bg-emerald-50/80 border-emerald-200'
-                  }`}
+                className={`p-3 rounded-xl border ${
+                  (scorecardDistributor.delayBufferDays || 0) > 0.5
+                    ? 'bg-[#FEE2E2]/60 border-red-200'
+                    : 'bg-[#DCFCE7]/60 border-green-200'
+                }`}
               >
-                <span className="text-[10px] text-gray-500 font-bold block uppercase tracking-wider">Actual Turnaround</span>
+                <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Actual Turnaround</span>
                 <span
-                  className={`text-base sm:text-lg font-bold mt-0.5 block ${(scorecardDistributor.delayBufferDays || 0) > 0.5 ? 'text-red-700' : 'text-emerald-700'
-                    }`}
+                  className={`text-base sm:text-lg font-bold mt-0.5 block nums ${
+                    (scorecardDistributor.delayBufferDays || 0) > 0.5 ? 'text-[#B91C1C]' : 'text-[#15803D]'
+                  }`}
                 >
                   {scorecardDistributor.effectiveLeadTime || scorecardDistributor.deliveryDays || 2}d
                 </span>
-                <span className="text-[10px] font-semibold text-gray-600">Last 3 Deliveries</span>
+                <span className="text-[10px] font-semibold text-slate-600">Last 3 Deliveries</span>
               </div>
-              <div className="p-3 bg-primary-50/70 rounded-xl border border-primary-200">
-                <span className="text-[10px] text-primary-700 font-bold block uppercase tracking-wider">Reliability</span>
-                <span className="text-base sm:text-lg font-bold text-primary-800 mt-0.5 block">
+              <div className="p-3 bg-[#EEF5FF] rounded-xl border border-[#DBEAFE]">
+                <span className="text-[10px] text-[#007AFF] font-bold block uppercase tracking-wider">Reliability</span>
+                <span className="text-base sm:text-lg font-bold text-[#041C3A] mt-0.5 block nums">
                   {scorecardDistributor.onTimeRate ?? 100}%
                 </span>
-                <span className="text-[10px] text-primary-600 font-medium">On-Time Deliveries</span>
+                <span className="text-[10px] text-[#007AFF] font-medium">On-Time Deliveries</span>
               </div>
             </div>
 
@@ -468,7 +470,7 @@ export default function DistributorsPage() {
                   : 'bg-emerald-50/90 border-emerald-200 text-emerald-950'
                 }`}
             >
-              <Sparkles
+              <Activity
                 size={16}
                 className={
                   (scorecardDistributor.delayBufferDays || 0) > 0.5

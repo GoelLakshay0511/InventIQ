@@ -71,6 +71,27 @@ export default function ReorderPage() {
   const [turnaroundDays, setTurnaroundDays] = useState(2);
   const [deliveryNote, setDeliveryNote] = useState('');
   const [restockStockCheck, setRestockStockCheck] = useState(true);
+  const [cartonOverrides, setCartonOverrides] = useState({});
+
+  const getItemKey = (item) => item.productId || item._id || item.productName;
+  const getDefaultCartons = (item) =>
+    item.suggestedCartons || Math.ceil((item.suggestedOrderQty || 1) / (item.packSize || 1));
+  const getItemCartons = (item) => {
+    const k = getItemKey(item);
+    return cartonOverrides[k] !== undefined ? cartonOverrides[k] : getDefaultCartons(item);
+  };
+  const getItemQty = (item) => {
+    const k = getItemKey(item);
+    if (cartonOverrides[k] !== undefined) {
+      return cartonOverrides[k] * (item.packSize || 1);
+    }
+    return item.suggestedOrderQty || item.suggestedQty || getDefaultCartons(item) * (item.packSize || 1);
+  };
+  const adjustItemCartons = (item, delta) => {
+    const k = getItemKey(item);
+    const next = Math.max(1, getItemCartons(item) + delta);
+    setCartonOverrides((prev) => ({ ...prev, [k]: next }));
+  };
 
   const { data: suggestionData, isLoading: loadingSuggestions } = useQuery({
     queryKey: ['reorder-suggestions'],
@@ -112,6 +133,26 @@ export default function ReorderPage() {
   });
 
   const handleSendWhatsApp = (group) => {
+    const hasCustomQty = group.items.some((it) => cartonOverrides[getItemKey(it)] !== undefined);
+    const digits = (group.distributorPhone || '').replace(/\D/g, '');
+
+    if (hasCustomQty && digits.length >= 10) {
+      const normalized = digits.length === 10 ? `91${digits}` : digits;
+      const lines = group.items.map((it, idx) => {
+        const ctn = getItemCartons(it);
+        const qty = getItemQty(it);
+        return `${idx + 1}. ${it.productName} - ${ctn} ctn (${qty} ${it.unit || 'units'})`;
+      });
+      const text = [
+        `Namaste ${group.distributorName},`,
+        `Please dispatch our Kirana restock order:`,
+        ...lines,
+        `Thank you! - Sent via InventIQ`,
+      ].join('\n');
+      window.open(`https://wa.me/${normalized}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
     if (group.whatsappLink) {
       window.open(group.whatsappLink, '_blank', 'noopener,noreferrer');
     } else {
@@ -197,7 +238,7 @@ export default function ReorderPage() {
     const restockItems = restockStockCheck
       ? group.items.map((item) => ({
         productId: item.productId || item._id,
-        quantityReceived: Number(item.suggestedOrderQty || item.suggestedQty || 1),
+        quantityReceived: Number(getItemQty(item)),
         unitCost: item.costPrice || 0,
       }))
       : [];
@@ -264,11 +305,12 @@ export default function ReorderPage() {
           const distributorDoc = distributors.find((d) => d._id?.toString() === group.distributorId);
           const mov = distributorDoc?.minimumOrderValue || 0;
           const totalOrderEst = group.items.reduce(
-            (sum, item) => sum + (item.suggestedOrderQty || 0) * (item.costPrice || 0),
+            (sum, item) => sum + getItemQty(item) * (item.costPrice || 0),
             0
           );
           const isMovMet = mov === 0 || totalOrderEst >= mov;
           const difference = Math.max(0, mov - totalOrderEst);
+          const movPct = mov > 0 ? Math.min(100, Math.round((totalOrderEst / mov) * 100)) : 100;
 
           // Reliability Scorecard metrics
           const promisedDays = distributorDoc?.deliveryDays ?? group.items[0]?.promisedLeadTime ?? 2;
@@ -356,7 +398,7 @@ export default function ReorderPage() {
                     <button
                       onClick={() => openDeliveryModal(group, distributorDoc, elapsedDays)}
                       disabled={confirmDelivery.isPending}
-                      className="flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 px-3 rounded-lg transition shadow-xs"
+                      className="flex items-center justify-center gap-1 bg-[#15803D] hover:brightness-95 text-white font-bold text-xs py-2 px-3 rounded-xl transition shadow-xs"
                       title="Confirm delivery arrival, log actual turnaround, and update inventory"
                     >
                       <PackageCheck size={14} />
@@ -368,19 +410,19 @@ export default function ReorderPage() {
 
               {/* ── Order in Progress Tracker Banner ────────────────────────── */}
               {isOrdered && (
-                <div className="p-3 bg-blue-50/90 border border-blue-200 rounded-xl text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-blue-950">
+                <div className="p-3 bg-[#E0F2FE]/70 border border-sky-200 rounded-xl text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[#041C3A]">
                   <div className="flex items-start sm:items-center gap-2.5">
-                    <div className="h-8 w-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                    <div className="h-8 w-8 rounded-lg bg-white text-[#0369A1] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 border border-sky-200">
                       <Clock size={16} />
                     </div>
                     <div>
                       <div className="font-bold flex items-center gap-1.5 flex-wrap">
                         <span>Order In Progress</span>
-                        <span className="text-[10px] bg-blue-200 text-blue-900 font-extrabold px-1.5 py-0.5 rounded uppercase">
+                        <span className="text-[10px] bg-white text-[#0369A1] font-extrabold px-2 py-0.5 rounded-full border border-sky-200 uppercase">
                           Awaiting Delivery
                         </span>
                       </div>
-                      <p className="text-[11px] text-blue-800 mt-0.5">
+                      <p className="text-[11px] text-slate-600 mt-0.5">
                         {orderDate
                           ? `Placed on ${orderDate.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })} (${elapsedDays}d ago).`
                           : 'Order placed.'}{' '}
@@ -390,7 +432,7 @@ export default function ReorderPage() {
                   </div>
                   <button
                     onClick={() => openDeliveryModal(group, distributorDoc, elapsedDays)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-1.5 px-3 rounded-lg transition shadow-xs flex items-center justify-center gap-1 shrink-0 self-stretch sm:self-auto"
+                    className="bg-[#007AFF] hover:bg-[#0062CC] text-white font-bold text-xs py-2 px-3 rounded-xl transition shadow-xs flex items-center justify-center gap-1 shrink-0 self-stretch sm:self-auto"
                   >
                     <PackageCheck size={14} />
                     <span>Stock Received? Log Turnaround</span>
@@ -400,17 +442,17 @@ export default function ReorderPage() {
 
               {/* ── AI Reliability & Safety Buffer Alert Banner ─────────────── */}
               {isDelayed ? (
-                <div className="p-3 bg-red-50/90 border border-red-200/90 rounded-xl text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+                <div className="p-3 bg-[#FEE2E2]/70 border border-red-200 rounded-xl text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
                   <div className="flex items-start gap-2.5">
-                    <AlertTriangle size={18} className="text-red-600 shrink-0 mt-0.5" />
+                    <AlertTriangle size={18} className="text-[#B91C1C] shrink-0 mt-0.5" />
                     <div>
-                      <div className="font-bold text-red-950 flex items-center gap-1.5 flex-wrap">
+                      <div className="font-bold text-[#041C3A] flex items-center gap-1.5 flex-wrap">
                         <span>Supplier Delay Warning · Dynamic Safety Buffer</span>
-                        <span className="text-[10px] bg-red-200/90 text-red-900 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider">
+                        <span className="text-[10px] bg-white text-[#B91C1C] font-extrabold px-2 py-0.5 rounded-full border border-red-200 uppercase tracking-wider">
                           +{delayBuffer}d Buffer Added
                         </span>
                       </div>
-                      <p className="text-red-900/90 text-[11px] mt-0.5 leading-relaxed">
+                      <p className="text-[#B91C1C] text-[11px] mt-0.5 leading-relaxed">
                         <strong>{group.distributorName}</strong> takes <strong>{effectiveLeadTime} days</strong> on average (promised <strong>{promisedDays} days</strong>).
                         InventIQ automatically expanded your safety stock buffer to trigger reorders <strong>{delayBuffer} days earlier</strong>, preventing empty shelves!
                       </p>
@@ -418,23 +460,23 @@ export default function ReorderPage() {
                   </div>
                   <button
                     onClick={() => openDeliveryModal(group, distributorDoc, elapsedDays)}
-                    className="self-stretch sm:self-auto shrink-0 bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-1.5 px-3 rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-xs"
+                    className="self-stretch sm:self-auto shrink-0 bg-[#B91C1C] hover:brightness-95 text-white font-bold text-xs py-2 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-xs"
                   >
                     <PackageCheck size={14} />
                     <span>Log Delivery</span>
                   </button>
                 </div>
               ) : isHighReliability ? (
-                <div className="p-2.5 bg-emerald-50/70 border border-emerald-200 rounded-xl text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-emerald-950">
+                <div className="p-2.5 bg-[#DCFCE7]/60 border border-green-200 rounded-xl text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[#041C3A]">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck size={17} className="text-emerald-600 shrink-0" />
+                    <ShieldCheck size={17} className="text-[#15803D] shrink-0" />
                     <span className="text-[11px]">
                       <strong>Fast &amp; Reliable Supplier:</strong> Consistent turnaround (~{effectiveLeadTime}d vs {promisedDays}d promised, {onTimeRate}% on-time). Lean safety buffers active.
                     </span>
                   </div>
                   <button
                     onClick={() => openDeliveryModal(group, distributorDoc, elapsedDays)}
-                    className="self-stretch sm:self-auto text-emerald-800 hover:text-emerald-950 bg-emerald-100 hover:bg-emerald-200 font-semibold text-[11px] py-1.5 px-3 rounded-lg transition-colors shrink-0 flex items-center justify-center gap-1"
+                    className="self-stretch sm:self-auto text-[#15803D] bg-white hover:bg-green-50 border border-green-200 font-semibold text-[11px] py-1.5 px-3 rounded-xl transition-colors shrink-0 flex items-center justify-center gap-1"
                   >
                     <PackageCheck size={13} />
                     <span>Log Arrival</span>
@@ -442,38 +484,44 @@ export default function ReorderPage() {
                 </div>
               ) : null}
 
-              {/* Wholesale Minimum Order Value (MOV) Optimizer Banner */}
+              {/* Wholesale Minimum Order Value (MOV) Progress Bar */}
               {mov > 0 && (
                 <div
-                  className={`p-3 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${isMovMet
-                    ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
-                    : 'bg-amber-50/90 border-amber-200 text-amber-900'
-                    }`}
+                  className={`p-3.5 rounded-xl border text-xs space-y-2 ${
+                    isMovMet
+                      ? 'bg-[#DCFCE7]/50 border-green-200 text-[#041C3A]'
+                      : 'bg-[#FEF3C7]/55 border-amber-200 text-[#041C3A]'
+                  }`}
                 >
-                  <div className="flex items-start sm:items-center gap-2">
-                    {isMovMet ? (
-                      <ShieldCheck size={18} className="text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
-                    ) : (
-                      <AlertCircle size={18} className="text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
-                    )}
-                    <div>
-                      <div className="font-bold flex items-center gap-1 flex-wrap">
-                        <span>
-                          {isMovMet
-                            ? 'Free Wholesale Delivery Qualified! 🎉'
-                            : `₹${difference.toLocaleString('en-IN')} away from Free Delivery`}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-gray-600 mt-0.5">
-                        Order: ₹{totalOrderEst.toLocaleString('en-IN')} · Free Delivery Threshold: ₹{mov.toLocaleString('en-IN')}
-                      </div>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-2">
+                      {isMovMet ? (
+                        <ShieldCheck size={17} className="text-[#15803D] shrink-0" />
+                      ) : (
+                        <AlertCircle size={17} className="text-[#B45309] shrink-0" />
+                      )}
+                      <span className="font-bold">
+                        {isMovMet
+                          ? 'Free Wholesale Delivery Qualified'
+                          : `₹${difference.toLocaleString('en-IN')} away from Free Delivery (MOV)`}
+                      </span>
                     </div>
-                  </div>
-
-                  {!isMovMet && (
-                    <span className="text-[11px] bg-amber-200 text-amber-900 font-semibold px-2 py-0.5 rounded-md self-start sm:self-auto shrink-0">
-                      💡 Tip: Top-up staples to save delivery charges
+                    <span className="text-[11px] font-bold nums text-[#041C3A]">
+                      ₹{totalOrderEst.toLocaleString('en-IN')} / ₹{mov.toLocaleString('en-IN')} ({movPct}%)
                     </span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-white/90 overflow-hidden border border-slate-200/60">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        isMovMet ? 'bg-[#15803D]' : 'bg-[#007AFF]'
+                      }`}
+                      style={{ width: `${movPct}%` }}
+                    />
+                  </div>
+                  {!isMovMet && (
+                    <p className="text-[11px] text-[#B45309] font-medium">
+                      Tip: Adjust carton counts below to top up fast-moving staples and waive delivery fees.
+                    </p>
                   )}
                 </div>
               )}
@@ -482,62 +530,82 @@ export default function ReorderPage() {
               <div className="hidden md:block overflow-x-auto">
                 <table className="min-w-full text-sm">
                   <thead>
-                    <tr className="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase">
+                    <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                       <th className="pb-2.5 pr-4 text-left">Product</th>
                       <th className="pb-2.5 pr-4 text-left">Stock</th>
                       <th className="pb-2.5 pr-4 text-left">Lead Time &amp; Buffer</th>
                       <th className="pb-2.5 pr-4 text-left">Reorder Point</th>
-                      <th className="pb-2.5 pr-4 text-left">Suggested Restock</th>
+                      <th className="pb-2.5 pr-4 text-left">Order Cartons &amp; Qty</th>
                       <th className="pb-2.5 pr-4 text-left">Est. Cost</th>
                       <th className="pb-2.5 text-left">Urgency</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-50 text-xs">
+                  <tbody className="divide-y divide-slate-100 text-xs">
                     {group.items.map((item) => {
-                      const itemTotal = (item.suggestedOrderQty || 0) * (item.costPrice || 0);
-                      const cartons =
-                        item.suggestedCartons ||
-                        Math.ceil((item.suggestedOrderQty || 1) / (item.packSize || 1));
+                      const cartons = getItemCartons(item);
+                      const qty = getItemQty(item);
+                      const itemTotal = qty * (item.costPrice || 0);
                       const itemBuffer = item.delayBufferDays || delayBuffer || 0;
 
                       return (
-                        <tr key={item.productId ?? item._id} className="hover:bg-gray-50/50">
-                          <td className="py-2.5 pr-4 font-semibold text-gray-800">
+                        <tr key={getItemKey(item)} className="hover:bg-[#F8FBFF]/60">
+                          <td className="py-3 pr-4 font-semibold text-[#041C3A]">
                             {item.productName}
                           </td>
-                          <td className="py-2.5 pr-4 text-gray-600 font-medium">
+                          <td className="py-3 pr-4 text-slate-600 font-medium nums">
                             {item.currentStock} {item.unit || ''}
                           </td>
-                          <td className="py-2.5 pr-4">
-                            <div className="font-semibold text-gray-800">
+                          <td className="py-3 pr-4">
+                            <div className="font-semibold text-[#041C3A] nums">
                               {item.effectiveLeadTime || effectiveLeadTime}d actual
                             </div>
                             {itemBuffer > 0.3 ? (
-                              <span className="text-[10px] text-red-600 font-bold block">
+                              <span className="text-[10px] text-[#B91C1C] font-bold block">
                                 +{itemBuffer}d delay buffer
                               </span>
                             ) : (
-                              <span className="text-[10px] text-gray-400 block">
+                              <span className="text-[10px] text-slate-400 block">
                                 promised {item.promisedLeadTime || promisedDays}d
                               </span>
                             )}
                           </td>
-                          <td className="py-2.5 pr-4 text-gray-700">
-                            <span className="font-bold">{item.reorderPoint} {item.unit || ''}</span>
-                            <span className="text-[10px] text-gray-400 block">
+                          <td className="py-3 pr-4 text-slate-700 nums">
+                            <span className="font-bold text-[#041C3A]">{item.reorderPoint} {item.unit || ''}</span>
+                            <span className="text-[10px] text-slate-400 block">
                               (SS: {item.safetyStock} {item.unit || ''})
                             </span>
                           </td>
-                          <td className="py-2.5 pr-4 text-gray-900 font-bold">
-                            {item.suggestedOrderQty || item.suggestedQty || '—'} {item.unit || ''}
-                            <span className="text-gray-400 font-normal ml-1">
-                              ({cartons} ctn)
+                          <td className="py-3 pr-4">
+                            <div className="inline-flex items-center gap-1.5 bg-[#F5F7FA] border border-slate-200 rounded-xl p-1">
+                              <button
+                                type="button"
+                                onClick={() => adjustItemCartons(item, -1)}
+                                disabled={cartons <= 1}
+                                className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-[#041C3A] disabled:opacity-40 hover:bg-slate-50"
+                                title="Decrease cartons"
+                              >
+                                <Minus size={12} />
+                              </button>
+                              <span className="font-bold text-[#041C3A] px-1 nums">
+                                {cartons} ctn
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => adjustItemCartons(item, 1)}
+                                className="w-6 h-6 rounded-lg bg-[#007AFF] text-white flex items-center justify-center hover:bg-[#0062CC]"
+                                title="Increase cartons"
+                              >
+                                <Plus size={12} />
+                              </button>
+                            </div>
+                            <span className="text-[10px] text-slate-500 block mt-0.5 nums">
+                              {qty} {item.unit || ''}
                             </span>
                           </td>
-                          <td className="py-2.5 pr-4 text-gray-700 font-medium">
+                          <td className="py-3 pr-4 text-[#041C3A] font-bold nums">
                             {itemTotal > 0 ? `₹${itemTotal.toLocaleString('en-IN')}` : '—'}
                           </td>
-                          <td className="py-2.5">
+                          <td className="py-3">
                             <UrgencyBadge level={item.urgency} />
                           </td>
                         </tr>
@@ -550,59 +618,72 @@ export default function ReorderPage() {
               {/* ── Mobile Native Cards List (Visible only on Mobile) ───────────────── */}
               <div className="md:hidden space-y-2.5">
                 {group.items.map((item) => {
-                  const itemTotal = (item.suggestedOrderQty || 0) * (item.costPrice || 0);
-                  const cartons =
-                    item.suggestedCartons ||
-                    Math.ceil((item.suggestedOrderQty || 1) / (item.packSize || 1));
+                  const cartons = getItemCartons(item);
+                  const qty = getItemQty(item);
+                  const itemTotal = qty * (item.costPrice || 0);
                   const itemBuffer = item.delayBufferDays || delayBuffer || 0;
 
                   return (
                     <div
-                      key={item.productId ?? item._id}
-                      className="p-3 bg-gray-50/70 hover:bg-gray-50 rounded-xl border border-gray-100 flex flex-col gap-2"
+                      key={getItemKey(item)}
+                      className="p-3.5 bg-[#F5F7FA] rounded-2xl border border-slate-100 flex flex-col gap-2.5"
                     >
                       {/* Top row: Title & Urgency */}
                       <div className="flex items-start justify-between gap-2">
-                        <div className="font-bold text-gray-900 text-sm leading-tight">
+                        <div className="font-bold text-[#041C3A] text-sm leading-tight">
                           {item.productName}
                         </div>
                         <UrgencyBadge level={item.urgency} />
                       </div>
 
-                      {/* Middle row: Stock & Order Details */}
-                      <div className="grid grid-cols-2 gap-2 text-xs bg-white p-2.5 rounded-lg border border-gray-100/80">
+                      {/* Middle row: Stock & Editable Order Qty */}
+                      <div className="grid grid-cols-2 gap-2.5 text-xs bg-white p-3 rounded-xl border border-slate-100">
                         <div>
-                          <div className="text-[10px] uppercase font-semibold text-gray-400">Current Stock</div>
-                          <div className="font-bold text-red-600 mt-0.5">
-                            {item.currentStock} <span className="font-normal text-gray-500">{item.unit || ''}</span>
+                          <div className="text-[10px] uppercase font-semibold text-slate-400">Current Stock</div>
+                          <div className="font-bold text-[#B91C1C] mt-0.5 nums">
+                            {item.currentStock} <span className="font-normal text-slate-500">{item.unit || ''}</span>
                           </div>
-                          <div className="text-[10px] text-gray-500 mt-0.5">
-                            Reorder at <strong className="text-gray-800">{item.reorderPoint}</strong> {item.unit || ''}
+                          <div className="text-[10px] text-slate-500 mt-0.5">
+                            Reorder at <strong className="text-[#041C3A]">{item.reorderPoint}</strong> {item.unit || ''}
                           </div>
-                          <div className="text-[10px] text-gray-400">
+                          <div className="text-[10px] text-slate-400">
                             SS: {item.safetyStock} {item.unit || ''}
                           </div>
                         </div>
 
-                        <div className="border-l border-gray-100 pl-2">
-                          <div className="text-[10px] uppercase font-semibold text-primary-700">Suggested Order</div>
-                          <div className="font-extrabold text-primary-900 mt-0.5">
-                            +{item.suggestedOrderQty || item.suggestedQty || '—'} {item.unit || ''}
-                            <span className="text-[11px] font-normal text-gray-500 ml-1">
-                              ({cartons} ctn)
+                        <div className="border-l border-slate-100 pl-2.5 flex flex-col justify-between">
+                          <div className="text-[10px] uppercase font-semibold text-[#007AFF]">Order Cartons</div>
+                          <div className="inline-flex items-center gap-1 mt-1">
+                            <button
+                              type="button"
+                              onClick={() => adjustItemCartons(item, -1)}
+                              disabled={cartons <= 1}
+                              className="w-8 h-8 rounded-lg bg-[#F5F7FA] border border-slate-200 flex items-center justify-center text-[#041C3A] disabled:opacity-40"
+                            >
+                              <Minus size={12} />
+                            </button>
+                            <span className="font-extrabold text-[#041C3A] text-xs px-1 nums">
+                              {cartons}
                             </span>
+                            <button
+                              type="button"
+                              onClick={() => adjustItemCartons(item, 1)}
+                              className="w-8 h-8 rounded-lg bg-[#007AFF] text-white flex items-center justify-center"
+                            >
+                              <Plus size={12} />
+                            </button>
                           </div>
-                          <div className="text-[11px] font-bold text-gray-700 mt-0.5">
-                            Est: {itemTotal > 0 ? `₹${itemTotal.toLocaleString('en-IN')}` : '—'}
+                          <div className="text-[11px] font-bold text-[#041C3A] mt-1 nums">
+                            {qty} {item.unit || ''} · {itemTotal > 0 ? `₹${itemTotal.toLocaleString('en-IN')}` : '—'}
                           </div>
                         </div>
                       </div>
 
                       {/* Dynamic Lead Time note on mobile card */}
-                      <div className="flex items-center justify-between text-[10px] text-gray-500 px-0.5 pt-0.5">
-                        <span>Lead Time: <strong>{item.effectiveLeadTime || effectiveLeadTime}d</strong> (promised {item.promisedLeadTime || promisedDays}d)</span>
+                      <div className="flex items-center justify-between text-[10px] text-slate-500 px-0.5">
+                        <span>Lead Time: <strong className="text-[#041C3A]">{item.effectiveLeadTime || effectiveLeadTime}d</strong> (promised {item.promisedLeadTime || promisedDays}d)</span>
                         {itemBuffer > 0.3 && (
-                          <span className="text-red-700 font-bold bg-red-100 px-1.5 py-0.5 rounded">
+                          <span className="text-[#B91C1C] font-bold bg-[#FEE2E2] px-2 py-0.5 rounded-full">
                             +{itemBuffer}d buffer
                           </span>
                         )}
@@ -770,7 +851,7 @@ export default function ReorderPage() {
                     Update Inventory Stock Count (+Units)
                   </span>
                   <span className="text-[11px] text-gray-500 block mt-0.5">
-                    Automatically adds the suggested quantities (+{deliveryModalGroup.group.items.reduce((s, i) => s + (i.suggestedOrderQty || 0), 0)} units across {deliveryModalGroup.group.items.length} products) to current stock.
+                    Automatically adds the selected quantities (+{deliveryModalGroup.group.items.reduce((s, i) => s + getItemQty(i), 0)} units across {deliveryModalGroup.group.items.length} products) to current stock.
                   </span>
                 </div>
               </label>

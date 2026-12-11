@@ -60,7 +60,7 @@ async function dispatchRegistrationOtpRecord(emailLower, storeName) {
   try {
     await sendOtpEmail(emailLower, otp, storeName || '');
   } catch (mailErr) {
-    await EmailVerification.deleteOne({ email: emailLower }).catch(() => {});
+    await EmailVerification.deleteOne({ email: emailLower }).catch(() => { });
     throw mailErr;
   }
 }
@@ -254,11 +254,28 @@ async function registerUser({ name, phone, storeName, pincode, password, email }
 }
 
 /**
- * Authenticate a user with phone + password.
+ * Authenticate a user strictly with a 10-digit Indian phone number + password.
  * Works for BOTH old users (no email) and new users (with email).
  */
 async function loginUser({ phone, password }) {
-  const user = await User.findOne({ phone }).select('+passwordHash +refreshToken');
+  const raw = String(phone ?? '').trim();
+  if (!raw || !password) {
+    const err = new Error('Please enter your 10-digit Indian phone number and password');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  let digits = raw.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+
+  if (raw.includes('@') || !/^[6-9]\d{9}$/.test(digits)) {
+    const err = new Error('Login is only supported with a valid 10-digit Indian mobile number');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const user = await User.findOne({ phone: digits }).select('+passwordHash +refreshToken');
   if (!user) {
     const err = new Error('Invalid phone number or password');
     err.statusCode = 401;
@@ -475,7 +492,7 @@ async function sendPasswordResetOtp({ phone, email }) {
   try {
     await sendPasswordResetEmail(targetEmail, otp, user.name);
   } catch (mailErr) {
-    await PasswordReset.deleteOne({ phone }).catch(() => {});
+    await PasswordReset.deleteOne({ phone }).catch(() => { });
     throw mailErr;
   }
 
