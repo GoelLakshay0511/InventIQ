@@ -1,170 +1,120 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  Lock,
+  Mail,
+  MapPin,
+  Phone,
+  Store,
+  User,
+} from 'lucide-react';
 import apiClient from '../api/client';
 import useAuthStore from '../store/authStore';
+import AuthSplitLayout, { AuthInput } from '../components/auth/AuthSplitLayout';
 
-const C = {
-  teal50: '#EDF6F9', teal100: '#D4EAF1', teal200: '#A4D2E0',
-  teal400: '#3D95B2', teal500: '#147C9B', teal600: '#00637C',
-  teal700: '#004F64', teal900: '#002935', teal950: '#001A22',
-  gray100: '#F1ECE9', gray200: '#E4DAD5', gray300: '#D7CBC5',
-  gray400: '#A79C97', gray500: '#8A7D78', gray600: '#6B5F5A',
-  gray700: '#4A413D', gray800: '#2F2A27', gray900: '#1E1A18',
-  accent: '#EC6745', accentDark: '#D4542F',
-};
-
-/* ── Input field ─────────────────────────────────────────────────────────── */
-function InputField({ id, label, type = 'text', placeholder, inputMode, autoComplete, value, onChange, hint, isPhone, required = true }) {
-  const [focused, setFocused] = useState(false);
-  const [showPwd, setShowPwd] = useState(false);
-  const isPwd = type === 'password';
-  const resolvedType = isPwd ? (showPwd ? 'text' : 'password') : type;
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '.375rem' }}>
-      <label htmlFor={id} style={{ fontSize: '.875rem', fontWeight: 600, color: C.gray700, letterSpacing: '.01em' }}>
-        {label}{required && <span style={{ color: C.accent, marginLeft: 2 }}>*</span>}
-      </label>
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-        {isPhone && (
-          <div style={{
-            position: 'absolute', left: '0.875rem', display: 'flex', alignItems: 'center', gap: '.35rem',
-            paddingRight: '.6rem', borderRight: `1.5px solid ${C.gray300}`, zIndex: 2, pointerEvents: 'none'
-          }}>
-            <span style={{ fontSize: '1rem', lineHeight: 1 }}>🇮🇳</span>
-            <span style={{ fontSize: '.875rem', fontWeight: 600, color: C.gray600 }}>+91</span>
-          </div>
-        )}
-        <input
-          id={id} name={id} type={resolvedType} inputMode={inputMode}
-          autoComplete={autoComplete} required={required} value={value} onChange={onChange}
-          maxLength={isPhone ? 10 : (id === 'pincode' ? 6 : undefined)}
-          placeholder={placeholder}
-          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-          style={{
-            width: '100%', padding: '.8125rem 1rem',
-            paddingLeft: isPhone ? '4.8rem' : '1rem',
-            paddingRight: isPwd ? '3rem' : '1rem',
-            border: `1.5px solid ${focused ? C.teal500 : C.gray200}`,
-            borderRadius: '.75rem', fontSize: '.9375rem', color: C.gray900,
-            background: focused ? '#fff' : C.gray100, outline: 'none',
-            boxShadow: focused ? `0 0 0 3px rgba(0,99,124,.12)` : 'none',
-            transition: 'all .2s', boxSizing: 'border-box',
-          }}
-        />
-        {isPwd && (
-          <button type="button" onClick={() => setShowPwd(v => !v)}
-            style={{ position: 'absolute', right: '.875rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: C.gray400, fontSize: '1rem', lineHeight: 1, padding: 0 }}>
-            {showPwd ? '🙈' : '👁️'}
-          </button>
-        )}
-      </div>
-      {hint && <p style={{ fontSize: '.75rem', color: C.gray400, margin: 0 }}>{hint}</p>}
-    </div>
-  );
+function normalizeIndianPhone(input) {
+  let digits = input.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+  return digits.slice(0, 10);
 }
 
-/* ── Password strength bar ──────────────────────────────────────────────── */
-function StrengthBar({ password }) {
+function useCountdown(initial = 0) {
+  const [remaining, setRemaining] = useState(initial);
+  const reset = useCallback((s = 60) => setRemaining(s), []);
+
+  useEffect(() => {
+    if (remaining <= 0) return;
+    const id = setTimeout(() => setRemaining((r) => r - 1), 1000);
+    return () => clearTimeout(id);
+  }, [remaining]);
+
+  return { remaining, reset };
+}
+
+function PasswordStrengthBar({ password }) {
   if (!password) return null;
   const len = password.length;
-  const score = len >= 10 ? 4 : len >= 8 ? 3 : len >= 6 ? 2 : len >= 3 ? 1 : 0;
-  const colors = ['', '#ef4444', '#f97316', C.teal400, C.teal600];
-  const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+  const score = len >= 10 ? 4 : len >= 8 ? 3 : len >= 6 ? 2 : 1;
+  const colors = ['', 'bg-rose-500', 'bg-amber-500', 'bg-sky-500', 'bg-[#007AFF]'];
+  const labels = ['', 'Too short', 'Good', 'Strong', 'Very strong'];
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginTop: '-.25rem' }}>
-      {[1, 2, 3, 4].map(i => (
-        <div key={i} style={{ flex: 1, height: 3, borderRadius: 3, background: i <= score ? colors[score] : C.gray200, transition: 'background .3s' }} />
-      ))}
-      <span style={{ fontSize: '.75rem', fontWeight: 600, color: colors[score] || C.gray400, whiteSpace: 'nowrap', minWidth: 38 }}>{labels[score]}</span>
+    <div className="flex items-center gap-2 pt-0.5">
+      <div className="flex-1 grid grid-cols-4 gap-1">
+        {[1, 2, 3, 4].map((lvl) => (
+          <div
+            key={lvl}
+            className={`h-1 rounded-full transition-colors ${
+              lvl <= score ? colors[score] : 'bg-slate-200'
+            }`}
+          />
+        ))}
+      </div>
+      <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+        {labels[score]}
+      </span>
     </div>
   );
 }
 
-/* ── Step indicator ─────────────────────────────────────────────────────── */
-function StepDots({ current, total }) {
-  const labels = ['Store info', 'Set password', 'Verify email'];
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', justifyContent: 'center', marginBottom: '1.75rem' }}>
-      {Array.from({ length: total }, (_, i) => i + 1).map((s, i, arr) => (
-        <div key={s} style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.375rem' }}>
-            <div style={{ width: 26, height: 26, borderRadius: '50%', background: current >= s ? C.teal600 : C.gray200, color: current >= s ? '#fff' : C.gray500, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '.75rem', fontWeight: 700, transition: 'all .3s', flexShrink: 0 }}>
-              {current > s ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg> : s}
-            </div>
-            <span style={{ fontSize: '.8125rem', fontWeight: 600, color: current >= s ? C.teal700 : C.gray400, transition: 'color .3s' }}>
-              {labels[s - 1]}
-            </span>
-          </div>
-          {i < arr.length - 1 && (
-            <div style={{ width: 24, height: 2, borderRadius: 2, background: current > s ? C.teal400 : C.gray200, transition: 'background .3s', margin: '0 .1rem' }} />
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ── OTP input boxes ─────────────────────────────────────────────────────── */
-function OtpInput({ value, onChange }) {
-  const digits = (value + '      ').slice(0, 6).split('');
+function OtpSixBoxes({ value, onChange }) {
   const refs = useRef([]);
 
-  const handleKey = (i, e) => {
+  const handleKeyDown = (idx, e) => {
     if (e.key === 'Backspace') {
       e.preventDefault();
-      const next = value.slice(0, i) + value.slice(i + 1);
+      const next = value.slice(0, idx) + value.slice(idx + 1);
       onChange(next);
-      if (i > 0) refs.current[i - 1]?.focus();
-    } else if (e.key === 'ArrowLeft' && i > 0) {
-      refs.current[i - 1]?.focus();
-    } else if (e.key === 'ArrowRight' && i < 5) {
-      refs.current[i + 1]?.focus();
+      if (idx > 0) refs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && idx > 0) {
+      refs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && idx < 5) {
+      refs.current[idx + 1]?.focus();
     }
   };
 
-  const handleChange = (i, e) => {
+  const handleInput = (idx, e) => {
     const ch = e.target.value.replace(/\D/g, '').slice(-1);
     if (!ch) return;
     const arr = value.padEnd(6, ' ').split('');
-    arr[i] = ch;
+    arr[idx] = ch;
     const next = arr.join('').trimEnd().slice(0, 6);
     onChange(next);
-    if (i < 5) setTimeout(() => refs.current[i + 1]?.focus(), 0);
+    if (idx < 5) setTimeout(() => refs.current[idx + 1]?.focus(), 0);
   };
 
   const handlePaste = (e) => {
     e.preventDefault();
     const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
     onChange(pasted);
-    const focusIdx = Math.min(pasted.length, 5);
-    setTimeout(() => refs.current[focusIdx]?.focus(), 0);
+    setTimeout(() => refs.current[Math.min(pasted.length, 5)]?.focus(), 0);
   };
 
   return (
-    <div style={{ display: 'flex', gap: '.625rem', justifyContent: 'center' }}>
-      {digits.map((d, i) => {
+    <div className="flex items-center justify-center gap-2 sm:gap-2.5">
+      {[0, 1, 2, 3, 4, 5].map((i) => {
         const filled = value.length > i;
         return (
           <input
             key={i}
-            ref={el => refs.current[i] = el}
+            ref={(el) => (refs.current[i] = el)}
             type="text"
             inputMode="numeric"
             maxLength={1}
             value={filled ? value[i] : ''}
-            onChange={e => handleChange(i, e)}
-            onKeyDown={e => handleKey(i, e)}
+            onChange={(e) => handleInput(i, e)}
+            onKeyDown={(e) => handleKeyDown(i, e)}
             onPaste={handlePaste}
-            style={{
-              width: 48, height: 56, textAlign: 'center', fontSize: '1.5rem', fontWeight: 700,
-              border: `2px solid ${filled ? C.teal500 : C.gray200}`,
-              borderRadius: '.75rem', outline: 'none', color: C.gray900,
-              background: filled ? C.teal50 : C.gray100,
-              boxShadow: filled ? `0 0 0 3px rgba(0,99,124,.10)` : 'none',
-              transition: 'all .18s', caretColor: 'transparent', boxSizing: 'border-box',
-            }}
+            aria-label={`OTP digit ${i + 1}`}
+            className={`w-10 h-12 sm:w-12 sm:h-13 text-center text-lg font-extrabold rounded-xl border-2 outline-none transition ${
+              filled
+                ? 'border-[#007AFF] bg-[#F2F7FF] text-[#041C3A]'
+                : 'border-slate-200 bg-slate-50 text-[#041C3A] focus:border-[#007AFF] focus:bg-white'
+            }`}
           />
         );
       })}
@@ -172,86 +122,77 @@ function OtpInput({ value, onChange }) {
   );
 }
 
-/* ── Countdown timer hook ────────────────────────────────────────────────── */
-function useCountdown(seconds) {
-  const [remaining, setRemaining] = useState(seconds);
-  const reset = useCallback((s = seconds) => setRemaining(s), [seconds]);
-
-  useEffect(() => {
-    if (remaining <= 0) return;
-    const id = setTimeout(() => setRemaining(r => r - 1), 1000);
-    return () => clearTimeout(id);
-  }, [remaining]);
-
-  return { remaining, reset };
-}
-
-/* ── Summary pill ─────────────────────────────────────────────────────────── */
-function StorePill({ form, onEdit }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', background: C.teal50, border: `1px solid ${C.teal200}`, borderRadius: '.875rem', padding: '.75rem 1rem' }}>
-      <span style={{ fontSize: '1.25rem' }}>🏪</span>
-      <div>
-        <div style={{ fontWeight: 600, fontSize: '.875rem', color: C.gray800 }}>{form.storeName || 'Your Store'}</div>
-        <div style={{ fontSize: '.75rem', color: C.gray500 }}>{form.phone} · {form.email}</div>
-      </div>
-      <button type="button" onClick={onEdit} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: C.teal600, fontSize: '.8125rem', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Edit</button>
-    </div>
-  );
-}
-
-const initialForm = { name: '', storeName: '', phone: '', email: '', pincode: '', password: '', confirmPassword: '' };
+const INITIAL_FORM = {
+  name: '',
+  storeName: '',
+  phone: '',
+  pincode: '',
+  email: '',
+  password: '',
+};
 
 export default function RegisterPage() {
   const navigate = useNavigate();
   const { setAuth } = useAuthStore();
-  const [form, setForm] = useState(initialForm);
-  const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState(1);
+  const [form, setForm] = useState(INITIAL_FORM);
+  const [step, setStep] = useState('details'); // 'details' | 'otp'
   const [otp, setOtp] = useState('');
-
+  const [loading, setLoading] = useState(false);
   const { remaining: countdown, reset: resetCountdown } = useCountdown(0);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     if (name === 'phone') {
-      setForm(p => ({ ...p, phone: value.replace(/\D/g, '').slice(0, 10) }));
+      setForm((p) => ({ ...p, phone: normalizeIndianPhone(value) }));
     } else if (name === 'pincode') {
-      setForm(p => ({ ...p, pincode: value.replace(/\D/g, '').slice(0, 6) }));
+      setForm((p) => ({ ...p, pincode: value.replace(/\D/g, '').slice(0, 6) }));
     } else {
-      setForm(p => ({ ...p, [name]: value }));
+      setForm((p) => ({ ...p, [name]: value }));
     }
   };
 
-  const handleStep1 = (e) => {
+  const handleSendOtp = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) { toast.error('Please enter your full name.'); return; }
-    if (!form.storeName.trim()) { toast.error('Please enter your store name.'); return; }
-    if (!/^[6-9]\d{9}$/.test(form.phone)) { toast.error('Please enter a valid 10-digit Indian mobile number.'); return; }
-    if (!form.email.trim()) { toast.error('Please enter your email address.'); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) { toast.error('Please enter a valid email address.'); return; }
-    if (form.pincode && !/^\d{6}$/.test(form.pincode)) { toast.error('Pincode must be 6 digits.'); return; }
-    setStep(2);
-  };
-
-  const handleStep2 = async (e) => {
-    e.preventDefault();
-    if (form.password !== form.confirmPassword) { toast.error('Passwords do not match.'); return; }
-    if (form.password.length < 6) { toast.error('Password must be at least 6 characters.'); return; }
+    if (!form.name.trim()) {
+      toast.error('Please enter your full name.');
+      return;
+    }
+    if (!form.storeName.trim()) {
+      toast.error('Please enter your kirana or store name.');
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(form.phone)) {
+      toast.error('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    if (form.pincode && !/^\d{6}$/.test(form.pincode)) {
+      toast.error('Shop pincode must be 6 digits.');
+      return;
+    }
+    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      toast.error('Please enter a valid email address.');
+      return;
+    }
+    if (form.password.length < 6) {
+      toast.error('Password must be at least 6 characters.');
+      return;
+    }
 
     setLoading(true);
     try {
       await apiClient.post('/auth/send-otp', {
         email: form.email.trim(),
         phone: form.phone,
-        storeName: form.storeName,
+        storeName: form.storeName.trim(),
       });
-      toast.success(`Verification code sent to ${form.email}!`);
+      toast.success(`Verification code sent to ${form.email.trim()}!`);
       setOtp('');
       resetCountdown(60);
-      setStep(3);
+      setStep('otp');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to send verification code. Please try again.');
+      toast.error(
+        err.response?.data?.message || 'Failed to send verification code. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -263,23 +204,26 @@ export default function RegisterPage() {
     try {
       await apiClient.post('/auth/resend-otp', {
         email: form.email.trim(),
-        storeName: form.storeName,
+        storeName: form.storeName.trim(),
       });
-      toast.success('New verification code sent!');
+      toast.success('A new verification code has been sent.');
       setOtp('');
       resetCountdown(60);
     } catch (err) {
       const wait = err.response?.data?.waitSeconds;
-      toast.error(err.response?.data?.message || 'Please wait before requesting a new code.');
+      toast.error(err.response?.data?.message || 'Please wait before requesting another code.');
       if (wait) resetCountdown(wait);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleVerify = async (e) => {
+  const handleVerifyAndRegister = async (e) => {
     e.preventDefault();
-    if (otp.length < 6) { toast.error('Please enter the full 6-digit code.'); return; }
+    if (otp.length < 6) {
+      toast.error('Please enter all 6 digits of your verification code.');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -288,206 +232,217 @@ export default function RegisterPage() {
         email: form.email.trim(),
         phone: form.phone,
         storeName: form.storeName.trim(),
-        pincode: form.pincode,
+        pincode: form.pincode || undefined,
         password: form.password,
         otp: otp.trim(),
       });
-
       const payload = res.data?.data || res.data;
-      if (!payload?.accessToken) throw new Error('Account created but auto-login failed.');
-
+      if (!payload?.accessToken) {
+        throw new Error('Account created, please sign in.');
+      }
       setAuth(payload.user, payload.accessToken, true);
-      toast.success(`Welcome to InventIQ, ${payload.user?.name || 'Shopkeeper'}! 🎉`);
+      toast.success(`Welcome to InventIQ, ${payload.user?.name || 'Shopkeeper'}!`);
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Verification failed. Please try again.');
+      toast.error(
+        err.response?.data?.message || err.message || 'Verification failed. Please check the code.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap');
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Inter', system-ui, sans-serif; }
-        @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.6; } }
-        .iq-reg-card { animation: fadeUp .5s ease both; }
-        .iq-submit:hover:not(:disabled) { background: ${C.accentDark} !important; box-shadow: 0 8px 24px rgba(236,103,69,.45) !important; transform: translateY(-1px); }
-        .iq-submit:active:not(:disabled) { transform: translateY(0) !important; }
-        .iq-submit:disabled { opacity:.65; cursor:not-allowed; }
-        .iq-link:hover { color: ${C.teal700} !important; text-decoration: underline; }
-        .iq-ghost:hover { background: ${C.teal50} !important; border-color: ${C.teal500} !important; }
-        .iq-back-btn:hover { background: ${C.gray200} !important; }
-        .iq-resend:hover:not(:disabled) { text-decoration: underline; }
-        .iq-resend:disabled { opacity:.5; cursor:not-allowed; }
-      `}</style>
+    <AuthSplitLayout
+      mode="signup"
+      heading={step === 'otp' ? 'Verify Your Email' : 'Create Store Account'}
+      subheading={
+        step === 'otp'
+          ? `Enter the 6-digit code sent to ${form.email}`
+          : 'Start preventing stockouts & dead stock in 60 seconds'
+      }
+    >
+      {step === 'details' ? (
+        <>
+          <form onSubmit={handleSendOtp} className="space-y-3">
+            <AuthInput
+              id="name"
+              label="Owner Full Name"
+              placeholder="e.g. Sunil Gupta"
+              icon={User}
+              autoComplete="name"
+              value={form.name}
+              onChange={handleChange}
+            />
 
-      <div style={{
-        minHeight: '100vh',
-        background: `radial-gradient(ellipse 80% 60% at 50% -10%, ${C.teal950}cc 0%, ${C.teal900}88 40%, transparent 70%), ${C.gray100}`,
-        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-        padding: '2rem 1rem', position: 'relative', overflow: 'hidden',
-      }}>
-        <div style={{ position: 'absolute', inset: 0, backgroundImage: `linear-gradient(${C.gray200} 1px, transparent 1px), linear-gradient(90deg, ${C.gray200} 1px, transparent 1px)`, backgroundSize: '40px 40px', opacity: .5 }} />
-        <div style={{ position: 'absolute', width: 600, height: 600, borderRadius: '50%', background: `radial-gradient(circle, ${C.teal600}22 0%, transparent 70%)`, top: -200, left: '50%', transform: 'translateX(-50%)' }} />
+            <AuthInput
+              id="storeName"
+              label="Kirana / Store Name"
+              placeholder="e.g. Om Sai Kirana Store"
+              icon={Store}
+              value={form.storeName}
+              onChange={handleChange}
+            />
 
-        <div className="iq-reg-card" style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 500, background: '#fff', borderRadius: '1.5rem', boxShadow: '0 4px 6px -1px rgba(0,99,124,.07), 0 24px 48px -12px rgba(0,99,124,.18)', border: `1px solid ${C.gray200}`, overflow: 'hidden' }}>
-
-          <div style={{ height: 4, background: `linear-gradient(90deg, ${C.accent}, ${C.accentDark}, ${C.teal600})` }} />
-
-          <div style={{ padding: '2.5rem 2.5rem 2rem' }}>
-
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <img
-                src="/icon.svg"
-                alt="InventIQ"
-                style={{ width: 56, height: 56, borderRadius: 16, marginBottom: '1rem', boxShadow: `0 8px 24px rgba(0,99,124,.35)`, display: 'block' }}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AuthInput
+                id="phone"
+                label="Phone (WhatsApp)"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
+                placeholder="98765 43210"
+                icon={Phone}
+                prefixText="+91"
+                maxLength={10}
+                value={form.phone}
+                onChange={handleChange}
               />
-              <h1 style={{ fontFamily: "'Plus Jakarta Sans',sans-serif", fontSize: '1.625rem', fontWeight: 800, color: C.gray900, letterSpacing: '-.02em', marginBottom: '.25rem' }}>Create your account</h1>
-              <p style={{ color: C.gray500, fontSize: '.875rem', textAlign: 'center' }}>Register your kirana store on InventIQ — free, forever.</p>
+
+              <AuthInput
+                id="pincode"
+                label="Shop Pincode"
+                type="text"
+                inputMode="numeric"
+                placeholder="e.g. 110085"
+                icon={MapPin}
+                maxLength={6}
+                required={false}
+                value={form.pincode}
+                onChange={handleChange}
+              />
             </div>
 
-            <StepDots current={step} total={3} />
+            <AuthInput
+              id="email"
+              label="Email Address"
+              type="email"
+              autoComplete="email"
+              placeholder="owner@store.com"
+              icon={Mail}
+              value={form.email}
+              onChange={handleChange}
+            />
 
-            {step === 1 && (
-              <form onSubmit={handleStep1} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                  <InputField id="name" label="Your name" placeholder="Ramesh Kumar" value={form.name} onChange={handleChange} />
-                  <InputField id="pincode" label="Pincode" inputMode="numeric" placeholder="400001" value={form.pincode} onChange={handleChange} required={false} />
-                </div>
-                <InputField id="storeName" label="Store name" placeholder="Ramesh General Store" value={form.storeName} onChange={handleChange} />
-                <InputField id="phone" label="Phone number" type="tel" inputMode="numeric" autoComplete="tel" placeholder="98765 43210" isPhone={true} value={form.phone} onChange={handleChange} />
-                <InputField id="email" label="Email address" type="email" autoComplete="email" placeholder="ramesh@example.com" value={form.email} onChange={handleChange}
-                  hint="A verification code will be sent to this email." />
-
-                <button type="submit" className="iq-submit"
-                  style={{ width: '100%', background: C.accent, color: '#fff', fontWeight: 700, fontSize: '1rem', padding: '.9rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer', marginTop: '.25rem', boxShadow: `0 4px 16px rgba(236,103,69,.35)`, transition: 'all .2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem' }}>
-                  Continue
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m0 0l-7-7m7 7l-7 7" /></svg>
-                </button>
-              </form>
-            )}
-
-            {step === 2 && (
-              <form onSubmit={handleStep2} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
-                <StorePill form={form} onEdit={() => setStep(1)} />
-
-                <InputField id="password" label="Password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={form.password} onChange={handleChange} />
-                <StrengthBar password={form.password} />
-
-                <InputField id="confirmPassword" label="Confirm password" type="password" autoComplete="new-password" placeholder="Re-enter your password" value={form.confirmPassword} onChange={handleChange} />
-
-                {form.confirmPassword.length > 0 && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '.375rem', fontSize: '.8125rem', fontWeight: 500, color: form.password === form.confirmPassword ? C.teal600 : '#ef4444' }}>
-                    {form.password === form.confirmPassword
-                      ? <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>Passwords match</>
-                      : <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>Passwords don't match</>
-                    }
-                  </div>
-                )}
-
-                <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '.75rem', padding: '.875rem 1rem', fontSize: '.8125rem', color: '#1e40af', display: 'flex', gap: '.5rem' }}>
-                  <span>📧</span>
-                  <span>Clicking <strong>"Send Verification Code"</strong> will email a 6-digit OTP to <strong>{form.email}</strong></span>
-                </div>
-
-                <div style={{ display: 'flex', gap: '.75rem', marginTop: '.25rem' }}>
-                  <button type="button" onClick={() => setStep(1)} className="iq-back-btn"
-                    style={{ padding: '.875rem 1.25rem', borderRadius: '.75rem', border: `1.5px solid ${C.gray300}`, background: C.gray100, color: C.gray600, fontWeight: 600, fontSize: '.9375rem', cursor: 'pointer', transition: 'background .2s', display: 'flex', alignItems: 'center', gap: '.375rem' }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m0 0l7 7m-7-7l7-7" /></svg>
-                    Back
-                  </button>
-                  <button type="submit" disabled={loading} className="iq-submit"
-                    style={{ flex: 1, background: C.accent, color: '#fff', fontWeight: 700, fontSize: '.9375rem', padding: '.875rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer', boxShadow: `0 4px 16px rgba(236,103,69,.35)`, transition: 'all .2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem' }}>
-                    {loading
-                      ? <><svg style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 12a9 9 0 11-6.219-8.56" /></svg>Sending…</>
-                      : <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>Send Verification Code</>
-                    }
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {step === 3 && (
-              <form onSubmit={handleVerify} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '.5rem', background: C.teal50, border: `1px solid ${C.teal200}`, borderRadius: '2rem', padding: '.5rem 1rem', fontSize: '.875rem', color: C.teal700, fontWeight: 600, marginBottom: '.5rem' }}>
-                    <span>📧</span>
-                    <span>{form.email}</span>
-                  </div>
-                  <p style={{ fontSize: '.875rem', color: C.gray500 }}>
-                    We sent a 6-digit code to this address.<br />
-                    <span style={{ fontSize: '.8125rem' }}>Check your inbox (and spam folder).</span>
-                  </p>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '.875rem' }}>
-                  <label style={{ textAlign: 'center', fontSize: '.875rem', fontWeight: 600, color: C.gray700 }}>Enter verification code</label>
-                  <OtpInput value={otp} onChange={setOtp} />
-                </div>
-
-                <div style={{ textAlign: 'center', fontSize: '.8125rem', color: C.gray500 }}>
-                  Didn't receive it?{' '}
-                  <button type="button" disabled={countdown > 0 || loading} onClick={handleResend} className="iq-resend"
-                    style={{ background: 'none', border: 'none', color: countdown > 0 ? C.gray400 : C.teal600, fontWeight: 600, cursor: countdown > 0 ? 'not-allowed' : 'pointer', padding: 0, fontSize: '.8125rem', transition: 'color .2s' }}>
-                    {countdown > 0 ? `Resend in ${countdown}s` : 'Resend code'}
-                  </button>
-                </div>
-
-                <div style={{ textAlign: 'center' }}>
-                  <button type="button" onClick={() => { setStep(1); setOtp(''); }}
-                    style={{ background: 'none', border: 'none', color: C.gray500, fontSize: '.8125rem', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>
-                    Wrong email? Change it
-                  </button>
-                </div>
-
-                {import.meta.env.DEV && (
-                  <div style={{ background: '#fefce8', border: '1px solid #fde68a', borderRadius: '.75rem', padding: '.75rem 1rem', fontSize: '.8rem', color: '#78350f' }}>
-                    <strong>💡 Development mode:</strong> If no email arrives, check your <strong>server terminal</strong> — the OTP is printed there.
-                  </div>
-                )}
-
-                <button type="submit" disabled={loading || otp.length < 6} className="iq-submit"
-                  style={{ width: '100%', background: C.accent, color: '#fff', fontWeight: 700, fontSize: '1rem', padding: '.9rem', borderRadius: '.75rem', border: 'none', cursor: 'pointer', boxShadow: `0 4px 16px rgba(236,103,69,.35)`, transition: 'all .2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem' }}>
-                  {loading
-                    ? <><svg style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 12a9 9 0 11-6.219-8.56" /></svg>Verifying…</>
-                    : <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>Verify &amp; Create Account</>
-                  }
-                </button>
-              </form>
-            )}
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '.875rem', margin: '1.5rem 0 0' }}>
-              <div style={{ flex: 1, height: 1, background: C.gray200 }} />
-              <span style={{ fontSize: '.8125rem', color: C.gray400, whiteSpace: 'nowrap' }}>
-                Already registered?{' '}
-                <Link to="/login" className="iq-link" style={{ color: C.teal600, fontWeight: 600, textDecoration: 'none', transition: 'color .2s' }}>Sign in</Link>
-              </span>
-              <div style={{ flex: 1, height: 1, background: C.gray200 }} />
+            <div>
+              <AuthInput
+                id="password"
+                label="Password"
+                type="password"
+                autoComplete="new-password"
+                placeholder="At least 6 characters"
+                icon={Lock}
+                value={form.password}
+                onChange={handleChange}
+              />
+              <PasswordStrengthBar password={form.password} />
             </div>
-          </div>
 
-          <div style={{ background: C.gray100, borderTop: `1px solid ${C.gray200}`, padding: '1rem 2.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.5rem' }}>
-            <Link to="/" className="iq-link" style={{ fontSize: '.8125rem', color: C.gray500, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '.375rem', transition: 'color .2s' }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m0 0l7 7m-7-7l7-7" /></svg>
-              Back to home
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full mt-1 rounded-lg bg-[#007AFF] hover:bg-[#0062CC] disabled:opacity-65 disabled:cursor-not-allowed text-white font-bold text-sm py-3 shadow-md shadow-blue-500/25 transition flex items-center justify-center gap-2 cursor-pointer min-h-[46px]"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Sending Verification OTP...</span>
+                </>
+              ) : (
+                <>
+                  <span>Create Free Account</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          </form>
+
+          <p className="mt-5 pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
+            Already have a store account?{' '}
+            <Link to="/login" className="font-bold text-[#007AFF] hover:underline">
+              Login
             </Link>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '.375rem', color: C.gray400, fontSize: '.75rem' }}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0110 0v4" /></svg>
-              Secured
+          </p>
+        </>
+      ) : (
+        <form onSubmit={handleVerifyAndRegister} className="space-y-4">
+          <div className="rounded-xl bg-[#F2F7FF] border border-blue-100 p-3 flex items-center justify-between gap-2 text-xs">
+            <div className="min-w-0">
+              <p className="font-bold text-[#041C3A] truncate">{form.storeName}</p>
+              <p className="text-slate-500 truncate">
+                +91 {form.phone} · {form.email}
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setStep('details')}
+              className="text-[#007AFF] font-bold hover:underline shrink-0 cursor-pointer"
+            >
+              Edit
+            </button>
           </div>
-        </div>
 
-        <p style={{ marginTop: '1.5rem', color: C.gray500, fontSize: '.8125rem', textAlign: 'center', position: 'relative', zIndex: 1 }}>
-          © 2026 InventIQ Technologies Inc. · All rights reserved
-        </p>
-      </div>
-    </>
+          <div className="space-y-2 text-center">
+            <label className="block text-xs font-semibold text-[#041C3A]">
+              Enter 6-Digit Email Verification Code
+            </label>
+            <OtpSixBoxes value={otp} onChange={setOtp} />
+          </div>
+
+          <div className="text-center text-xs text-slate-500">
+            Didn&apos;t receive the code?{' '}
+            <button
+              type="button"
+              disabled={countdown > 0 || loading}
+              onClick={handleResend}
+              className={`font-bold ${
+                countdown > 0
+                  ? 'text-slate-400 cursor-not-allowed'
+                  : 'text-[#007AFF] hover:underline cursor-pointer'
+              }`}
+            >
+              {countdown > 0 ? `Resend in ${countdown}s` : 'Resend OTP'}
+            </button>
+          </div>
+
+          {import.meta.env.DEV && (
+            <div className="rounded-xl bg-[#FAF8F4] border border-amber-200 px-3 py-2 text-[11px] text-amber-800">
+              Development mode: if SMTP isn&apos;t set, check the backend terminal for the OTP.
+            </div>
+          )}
+
+          <div className="flex gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setStep('details');
+                setOtp('');
+              }}
+              className="px-4 py-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-bold text-[#041C3A] flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back
+            </button>
+            <button
+              type="submit"
+              disabled={loading || otp.length < 6}
+              className="flex-1 rounded-lg bg-[#007AFF] hover:bg-[#0062CC] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm py-3 shadow-md shadow-blue-500/25 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Verifying...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Verify &amp; Create Account</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      )}
+    </AuthSplitLayout>
   );
 }

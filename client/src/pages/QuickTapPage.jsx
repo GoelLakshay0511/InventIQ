@@ -415,12 +415,15 @@ function todayISO() {
 export default function QuickTapPage() {
   const qc = useQueryClient();
 
-  // Active view filters
+  // Top workflow mode & active view filters
+  const [pageMode, setPageMode] = useState('quicktap'); // 'quicktap' | 'closing' | 'csv'
   const [activeTab, setActiveTab] = useState('top'); // 'top' | 'all' | 'selected'
   const [searchQuery, setSearchQuery] = useState('');
 
   // Map of { productId → quantitySold }
   const [counts, setCounts] = useState({});
+  // Map of { productId → remainingStockInputString } for End-of-Day Closing Count
+  const [remainingCounts, setRemainingCounts] = useState({});
 
   // Voice recognition state (Automatic multilingual recognition)
   const [isListening, setIsListening] = useState(false);
@@ -481,11 +484,13 @@ export default function QuickTapPage() {
     onSuccess: () => {
       toast.success("Today's sales saved & stock levels updated!");
       setCounts({});
+      setRemainingCounts({});
       qc.invalidateQueries({ queryKey: ['products'] });
       qc.invalidateQueries({ queryKey: ['products-all'] });
       qc.invalidateQueries({ queryKey: ['top-sellers'] });
       qc.invalidateQueries({ queryKey: ['reorder-suggestions'] });
       qc.invalidateQueries({ queryKey: ['expiry-alerts'] });
+      qc.invalidateQueries({ queryKey: ['dead-stock'] });
     },
     onError: (err) => {
       toast.error(err.response?.data?.message || 'Failed to save sales.');
@@ -513,6 +518,58 @@ export default function QuickTapPage() {
       return;
     }
     saveSales.mutate(entries);
+  };
+
+  /* ── End-of-Day Closing Count computations ─────────────────────────────── */
+  const closingEntries = useMemo(() => {
+    const list = [];
+    for (const p of safeAllProducts) {
+      const raw = remainingCounts[p._id];
+      if (raw === undefined || raw === '') continue;
+      const remaining = Math.max(0, Number(raw));
+      if (Number.isNaN(remaining)) continue;
+      const sold = Math.max(0, (p.currentStock || 0) - remaining);
+      if (sold > 0) {
+        list.push({
+          productId: p._id,
+          name: p.name,
+          unit: p.unit || 'units',
+          sold,
+          amount: sold * (p.sellingPrice || 0),
+        });
+      }
+    }
+    return list;
+  }, [safeAllProducts, remainingCounts]);
+
+  const closingTotalUnits = closingEntries.reduce((s, e) => s + e.sold, 0);
+  const closingTotalAmount = closingEntries.reduce((s, e) => s + e.amount, 0);
+
+  const closingProducts = useMemo(() => {
+    const base = [...safeAllProducts].sort((a, b) => Number(Boolean(b.isTopSeller)) - Number(Boolean(a.isTopSeller)));
+    if (!searchQuery.trim()) return base;
+    const q = searchQuery.toLowerCase().trim();
+    return base.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        (p.brand && p.brand.toLowerCase().includes(q)) ||
+        (p.category && p.category.toLowerCase().includes(q))
+    );
+  }, [safeAllProducts, searchQuery]);
+
+  const handleSaveClosingCount = () => {
+    if (closingEntries.length === 0) {
+      toast('Enter remaining shelf counts lower than current stock first.', { icon: '📋' });
+      return;
+    }
+    saveSales.mutate(
+      closingEntries.map((e) => ({
+        productId: e.productId,
+        quantitySold: e.sold,
+        date: todayISO(),
+        source: 'manual',
+      }))
+    );
   };
 
   /* ── Universal Multi-tiered Product Matcher (Voice & CSV) ─────────────── */
@@ -1015,6 +1072,7 @@ export default function QuickTapPage() {
     }
 
     setCounts(newCounts);
+    setPageMode('quicktap');
     setActiveTab('selected');
     setShowCsvModal(false);
     toast.success(`Loaded ${loadedCount} items from CSV into Quick-Tap counters! Adjust numbers & click Save.`);
@@ -1099,40 +1157,82 @@ export default function QuickTapPage() {
   if (isLoadingAll) return <LoadingSpinner size="lg" />;
 
   return (
-    <div className="space-y-4 md:space-y-5 pb-32">
+    <div className="space-y-4 md:space-y-5 pb-36">
       {/* ── Top Header ──────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between flex-wrap gap-2.5">
-        <div>
-          <h2 className="text-xl md:text-2xl font-bold text-gray-900 tracking-tight" style={{ fontFamily: "'Plus Jakarta Sans', Inter, sans-serif" }}>Daily Sales Entry</h2>
-          <p className="text-xs md:text-sm text-gray-500 mt-0.5 font-normal">{todayLabel()}</p>
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-[#041C3A] tracking-tight font-heading">
+              Daily Sales &amp; Cash Entry
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{todayLabel()}</p>
+          </div>
+
+          {/* Action Controls */}
+          <div className="flex items-center gap-2">
+            {/* Voice Note Button */}
+            <button
+              type="button"
+              onClick={toggleListening}
+              className={`flex items-center gap-1.5 text-xs min-h-[42px] px-3.5 rounded-xl border font-semibold transition-all ${
+                isListening
+                  ? 'bg-[#FEE2E2] text-[#B91C1C] border-red-300 animate-pulse'
+                  : 'bg-[#EEF5FF] border-[#DBEAFE] text-[#007AFF] hover:bg-[#DBEAFE]'
+              }`}
+              title="Tap to speak items sold today in Hindi or English (e.g. '10 milk 5 oil')"
+            >
+              {isListening ? <MicOff size={15} /> : <Mic size={15} />}
+              <span>{isListening ? 'Listening…' : 'Voice Note'}</span>
+            </button>
+
+            {/* CSV Import Modal Shortcut */}
+            <button
+              type="button"
+              onClick={() => setPageMode('csv')}
+              className="btn-outline text-xs min-h-[42px] px-3.5 bg-white font-semibold rounded-xl"
+              title="Import from Vyapar / Khatabook / Excel"
+            >
+              <FileSpreadsheet size={15} className="text-[#007AFF]" />
+              <span className="hidden sm:inline">Import CSV</span>
+              <span className="sm:hidden">CSV</span>
+            </button>
+          </div>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-2">
-          {/* Voice Note Button */}
+        {/* Top 3 Workflow Mode Tabs */}
+        <div className="grid grid-cols-3 gap-1.5 bg-[#F5F7FA] p-1 rounded-xl border border-slate-100 text-xs font-semibold">
           <button
             type="button"
-            onClick={toggleListening}
-            className={`flex items-center gap-1.5 text-xs py-2 px-3 rounded-xl border font-semibold transition-all shadow-2xs ${isListening
-              ? 'bg-red-600 text-white border-red-600 animate-pulse'
-              : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
-              }`}
-            title="Tap to speak items sold today in Hindi or English (e.g. '10 milk 5 oil')"
+            onClick={() => setPageMode('quicktap')}
+            className={`min-h-[40px] px-2 rounded-lg transition-all truncate ${
+              pageMode === 'quicktap'
+                ? 'bg-white text-[#007AFF] shadow-xs font-bold'
+                : 'text-slate-600 hover:text-[#041C3A]'
+            }`}
           >
-            {isListening ? <MicOff size={15} /> : <Mic size={15} className="text-emerald-600" />}
-            <span>{isListening ? 'Listening…' : 'Voice Note'}</span>
+            Quick-Tap
           </button>
-
-          {/* CSV Import Button */}
           <button
             type="button"
-            onClick={() => setShowCsvModal(true)}
-            className="btn-outline text-xs py-2 px-3 flex items-center gap-1.5 bg-white font-semibold rounded-xl"
-            title="Import from Vyapar / Khatabook / Excel"
+            onClick={() => setPageMode('closing')}
+            className={`min-h-[40px] px-2 rounded-lg transition-all truncate ${
+              pageMode === 'closing'
+                ? 'bg-white text-[#007AFF] shadow-xs font-bold'
+                : 'text-slate-600 hover:text-[#041C3A]'
+            }`}
           >
-            <FileSpreadsheet size={15} className="text-primary-600" />
-            <span className="hidden sm:inline">Import CSV</span>
-            <span className="sm:hidden">CSV</span>
+            Closing Count
+          </button>
+          <button
+            type="button"
+            onClick={() => setPageMode('csv')}
+            className={`min-h-[40px] px-2 rounded-lg transition-all truncate ${
+              pageMode === 'csv'
+                ? 'bg-white text-[#007AFF] shadow-xs font-bold'
+                : 'text-slate-600 hover:text-[#041C3A]'
+            }`}
+          >
+            Import CSV
           </button>
         </div>
       </div>
@@ -1238,232 +1338,439 @@ export default function QuickTapPage() {
         </div>
       )}
 
-      {/* ── Search & Filter Controls Card ────────────────────────────────────── */}
-      <div className="card p-3 space-y-2.5">
-        {/* Real-time Search Bar */}
-        <div className="relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search product or brand to tap..."
-            className="w-full pl-9 pr-8 py-2 text-xs md:text-sm border border-gray-200 rounded-xl bg-gray-50/70 focus:outline-none focus:ring-2 focus:ring-primary-500"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs p-1"
-            >
-              ✕
-            </button>
-          )}
-        </div>
-
-        {/* 3-Segmented Navigation Tabs */}
-        <div className="grid grid-cols-3 gap-1 bg-gray-100 p-1 rounded-xl text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => setActiveTab('top')}
-            className={`py-2 px-1.5 rounded-lg text-center transition-all truncate flex items-center justify-center gap-1 ${activeTab === 'top'
-              ? 'bg-white text-gray-900 shadow-2xs font-bold'
-              : 'text-gray-500 hover:text-gray-800'
-              }`}
-          >
-            <span>⭐ Top</span>
-            <span className="text-[11px] opacity-75">({topSellers.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('all')}
-            className={`py-2 px-1.5 rounded-lg text-center transition-all truncate flex items-center justify-center gap-1 ${activeTab === 'all'
-              ? 'bg-white text-gray-900 shadow-2xs font-bold'
-              : 'text-gray-500 hover:text-gray-800'
-              }`}
-          >
-            <span>📦 All</span>
-            <span className="text-[11px] opacity-75">({safeAllProducts.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('selected')}
-            className={`py-2 px-1.5 rounded-lg text-center transition-all truncate flex items-center justify-center gap-1 ${activeTab === 'selected'
-              ? 'bg-emerald-600 text-white shadow-2xs font-bold'
-              : selectedCount > 0
-                ? 'bg-emerald-50 text-emerald-800 font-bold'
-                : 'text-gray-500 hover:text-gray-800'
-              }`}
-          >
-            <span>✅ Selected</span>
-            <span className="text-[11px]">({selectedCount})</span>
-          </button>
-        </div>
-      </div>
-
-      {/* ── Product Cards Grid (High Density, Kirana Touch Optimized) ────────── */}
-      {displayProducts.length === 0 ? (
-        <div className="card text-center py-12 text-gray-400">
-          <p className="text-4xl mb-3">🔍</p>
-          <p className="font-semibold text-gray-600 text-sm">No matching products found.</p>
-          <p className="text-xs text-gray-400 mt-1">
-            {activeTab === 'selected'
-              ? 'No products have been keyed in yet today. Tap + on any product or use Voice Note.'
-              : 'Try clearing your search query or switch to "All Products".'}
-          </p>
-          {activeTab === 'selected' && (
-            <button
-              onClick={() => setActiveTab('all')}
-              className="btn-outline text-xs mt-3 mx-auto py-1.5 px-3"
-            >
-              Browse All Products
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
-          {displayProducts.map((product) => {
-            const qty = counts[product._id] ?? 0;
-            const isLow = product.currentStock <= (product.reorderPoint || 5);
-            return (
-              <div
-                key={product._id}
-                className={`p-3 bg-white rounded-2xl border transition-all flex items-center justify-between gap-2.5 ${qty > 0
-                  ? 'border-emerald-500 bg-emerald-50/20 ring-1.5 ring-emerald-500/40 shadow-xs'
-                  : 'border-gray-200/90 hover:border-gray-300 shadow-2xs'
-                  }`}
+      {/* ── Search & Filter Controls Card (Quick-Tap & Closing modes) ──────── */}
+      {pageMode !== 'csv' && (
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3.5 space-y-3">
+          {/* Real-time Search Bar */}
+          <div className="relative">
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                pageMode === 'closing'
+                  ? 'Search staple to enter closing shelf count...'
+                  : 'Search product or brand to tap...'
+              }
+              className="w-full pl-10 pr-8 py-2.5 text-xs md:text-sm border border-slate-200 rounded-xl bg-[#F5F7FA] focus:bg-white focus:outline-none focus:border-[#007AFF]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#041C3A] text-xs p-1"
               >
-                {/* Product Info, Price & Stock */}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <h4 className="font-bold text-gray-900 text-xs sm:text-sm leading-snug">
-                      {product.name}
-                    </h4>
-                    {product.isTopSeller && (
-                      <span className="text-[9px] bg-yellow-100 text-yellow-800 px-1.5 py-0.2 rounded font-extrabold flex items-center gap-0.5 shrink-0">
-                        <Star size={9} fill="currentColor" /> Top
-                      </span>
-                    )}
-                  </div>
+                ✕
+              </button>
+            )}
+          </div>
 
-                  <div className="flex items-center gap-2 text-[11px] text-gray-500 mt-1 flex-wrap">
-                    <span className="bg-gray-100 text-gray-600 px-1.5 py-0.2 rounded text-[10px] font-medium">
-                      {product.category}
-                    </span>
-                    {product.sellingPrice ? (
-                      <span className="font-extrabold text-gray-900 text-xs">
-                        ₹{product.sellingPrice}
-                      </span>
-                    ) : null}
-                    <span
-                      className={`text-[10px] font-semibold px-1.5 py-0.2 rounded ${isLow
-                        ? 'bg-red-50 text-red-600 font-bold'
-                        : 'text-gray-400'
-                        }`}
-                    >
-                      Stock: {product.currentStock} {product.unit || 'units'}
-                    </span>
-                  </div>
-
-                  {/* If qty > 0, live item subtotal */}
-                  {qty > 0 && product.sellingPrice ? (
-                    <div className="text-[11px] font-bold text-emerald-700 mt-1">
-                      Subtotal: {qty} × ₹{product.sellingPrice} = ₹{(qty * product.sellingPrice).toLocaleString('en-IN')}
-                    </div>
-                  ) : null}
-                </div>
-
-                {/* Tactile Quick-Tap Stepper */}
-                <div className="flex items-center gap-1 shrink-0 bg-gray-50/80 p-1 rounded-xl border border-gray-200/70">
-                  <button
-                    type="button"
-                    onClick={() => decrement(product._id)}
-                    disabled={qty === 0}
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center font-bold transition-all active:scale-90 ${qty > 0
-                      ? 'bg-white text-red-600 hover:bg-red-50 shadow-2xs border border-gray-200'
-                      : 'text-gray-300 cursor-not-allowed opacity-30'
-                      }`}
-                    title="Decrease (-1)"
-                  >
-                    <Minus size={15} />
-                  </button>
-
-                  <div className="w-10 text-center select-none">
-                    <span
-                      className={`text-base font-black block leading-none ${qty > 0 ? 'text-emerald-700 font-black' : 'text-gray-300'
-                        }`}
-                    >
-                      {qty}
-                    </span>
-                    <span className="text-[9px] text-gray-400 uppercase tracking-tight block mt-0.5 truncate font-medium">
-                      {product.unit || 'units'}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => increment(product._id)}
-                    className="w-9 h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-90 text-white flex items-center justify-center font-bold shadow-2xs transition-all"
-                    title="Increase (+1)"
-                  >
-                    <Plus size={15} />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+          {pageMode === 'quicktap' && (
+            <div className="grid grid-cols-3 gap-1.5 bg-[#F5F7FA] p-1 rounded-xl text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setActiveTab('top')}
+                className={`py-2 px-1.5 rounded-lg text-center transition-all truncate flex items-center justify-center gap-1 ${
+                  activeTab === 'top'
+                    ? 'bg-white text-[#041C3A] shadow-xs font-bold'
+                    : 'text-slate-500 hover:text-[#041C3A]'
+                }`}
+              >
+                <span>Top Sellers</span>
+                <span className="text-[11px] opacity-75">({topSellers.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('all')}
+                className={`py-2 px-1.5 rounded-lg text-center transition-all truncate flex items-center justify-center gap-1 ${
+                  activeTab === 'all'
+                    ? 'bg-white text-[#041C3A] shadow-xs font-bold'
+                    : 'text-slate-500 hover:text-[#041C3A]'
+                }`}
+              >
+                <span>All SKUs</span>
+                <span className="text-[11px] opacity-75">({safeAllProducts.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('selected')}
+                className={`py-2 px-1.5 rounded-lg text-center transition-all truncate flex items-center justify-center gap-1 ${
+                  activeTab === 'selected'
+                    ? 'bg-[#007AFF] text-white shadow-xs font-bold'
+                    : selectedCount > 0
+                      ? 'bg-[#EEF5FF] text-[#007AFF] font-bold'
+                      : 'text-slate-500 hover:text-[#041C3A]'
+                }`}
+              >
+                <span>Selected</span>
+                <span className="text-[11px]">({selectedCount})</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {/* ── Floating Sticky Bottom Save Bar (Visible above bottom nav when items selected) ── */}
-      {totalItems > 0 && (
-        <div className="fixed bottom-[68px] inset-x-0 z-40 px-3 sm:px-6 pointer-events-none">
-          <div
-            className="pointer-events-auto max-w-3xl mx-auto p-3 sm:p-3.5 rounded-2xl flex items-center justify-between gap-3 animate-fade-up"
-            style={{
-              background: 'rgba(255, 255, 255, 0.96)',
-              backdropFilter: 'blur(12px)',
-              border: '1.5px solid #A4D2E0',
-              boxShadow: '0 12px 32px -4px rgba(0, 99, 124, 0.18), 0 4px 12px rgba(0, 0, 0, 0.06)',
-            }}
-          >
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                <span className="font-bold text-gray-900 text-sm sm:text-base leading-tight">
-                  {totalItems} item{totalItems !== 1 ? 's' : ''}
-                  {totalAmount > 0 && (
-                    <span className="text-emerald-700 font-extrabold ml-1">
-                      • ₹{totalAmount.toLocaleString('en-IN')}
+      {/* ── MODE 1: Quick-Tap Counters Grid ─────────────────────────────────── */}
+      {pageMode === 'quicktap' && (
+        <>
+          {displayProducts.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm text-center py-12 text-slate-400">
+              <p className="font-semibold text-[#041C3A] text-sm">No matching products found.</p>
+              <p className="text-xs text-slate-500 mt-1">
+                {activeTab === 'selected'
+                  ? 'No products keyed in yet today. Tap + on any product or use Voice Note.'
+                  : 'Try clearing your search query or switch to "All SKUs".'}
+              </p>
+              {activeTab === 'selected' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('all')}
+                  className="btn-outline text-xs mt-3 mx-auto py-2 px-4"
+                >
+                  Browse All SKUs
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {displayProducts.map((product) => {
+                const qty = counts[product._id] ?? 0;
+                const isLow = product.currentStock <= (product.reorderPoint || 5);
+                return (
+                  <div
+                    key={product._id}
+                    className={`p-3.5 bg-white rounded-2xl border transition-all flex items-center justify-between gap-2.5 ${
+                      qty > 0
+                        ? 'border-[#007AFF] bg-[#EEF5FF]/40 ring-1 ring-[#007AFF]/25 shadow-sm'
+                        : 'border-slate-100 hover:border-slate-200 shadow-xs'
+                    }`}
+                  >
+                    {/* Product Info, Price & Stock */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h4 className="font-bold text-[#041C3A] text-xs sm:text-sm leading-snug">
+                          {product.name}
+                        </h4>
+                        {product.isTopSeller && (
+                          <span className="text-[10px] bg-[#FEF3C7] text-[#B45309] px-1.5 py-0.5 rounded-md font-bold flex items-center gap-0.5 shrink-0">
+                            <Star size={9} fill="currentColor" /> Top
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-1 flex-wrap">
+                        <span className="bg-[#F5F7FA] text-slate-600 px-2 py-0.5 rounded-md text-[10px] font-medium">
+                          {product.category}
+                        </span>
+                        {product.sellingPrice ? (
+                          <span className="font-extrabold text-[#041C3A] text-xs nums">
+                            ₹{product.sellingPrice}
+                          </span>
+                        ) : null}
+                        <span
+                          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
+                            isLow ? 'bg-[#FEE2E2] text-[#B91C1C] font-bold' : 'text-slate-500'
+                          }`}
+                        >
+                          Stock: {product.currentStock} {product.unit || 'units'}
+                        </span>
+                      </div>
+
+                      {qty > 0 && product.sellingPrice ? (
+                        <div className="text-[11px] font-bold text-[#007AFF] mt-1 nums">
+                          Subtotal: {qty} × ₹{product.sellingPrice} = ₹{(qty * product.sellingPrice).toLocaleString('en-IN')}
+                        </div>
+                      ) : null}
+                    </div>
+
+                    {/* Tactile 44px Quick-Tap Stepper */}
+                    <div className="flex items-center gap-1 shrink-0 bg-[#F5F7FA] p-1 rounded-xl border border-slate-200/70">
+                      <button
+                        type="button"
+                        onClick={() => decrement(product._id)}
+                        disabled={qty === 0}
+                        className={`w-11 h-11 rounded-lg flex items-center justify-center font-bold transition-all active:scale-90 ${
+                          qty > 0
+                            ? 'bg-white text-[#B91C1C] hover:bg-red-50 shadow-2xs border border-slate-200'
+                            : 'text-slate-300 cursor-not-allowed opacity-40'
+                        }`}
+                        title="Decrease (-1)"
+                      >
+                        <Minus size={15} />
+                      </button>
+
+                      <div className="w-10 text-center select-none">
+                        <span
+                          className={`text-base font-black block leading-none nums ${
+                            qty > 0 ? 'text-[#007AFF]' : 'text-slate-300'
+                          }`}
+                        >
+                          {qty}
+                        </span>
+                        <span className="text-[9px] text-slate-400 uppercase tracking-tight block mt-0.5 truncate font-medium">
+                          {product.unit || 'units'}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => increment(product._id)}
+                        className="w-11 h-11 rounded-lg bg-[#007AFF] hover:bg-[#0062CC] active:scale-90 text-white flex items-center justify-center font-bold shadow-xs transition-all"
+                        title="Increase (+1)"
+                      >
+                        <Plus size={15} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Floating Save Bar */}
+          {totalItems > 0 && (
+            <div className="fixed bottom-[72px] lg:bottom-6 inset-x-0 z-40 px-3 sm:px-6 pointer-events-none">
+              <div className="pointer-events-auto max-w-3xl mx-auto p-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#DBEAFE] shadow-xl shadow-blue-900/10 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-[#041C3A] text-sm sm:text-base leading-tight nums">
+                      {totalItems} item{totalItems !== 1 ? 's' : ''}
+                      {totalAmount > 0 && (
+                        <span className="text-[#007AFF] font-extrabold ml-1">
+                          • ₹{totalAmount.toLocaleString('en-IN')}
+                        </span>
+                      )}
                     </span>
-                  )}
-                </span>
+                  </div>
+                  <span className="text-[11px] text-slate-500 block truncate mt-0.5 font-medium">
+                    Across {selectedCount} unique product{selectedCount !== 1 ? 's' : ''}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setCounts({})}
+                    className="min-h-[42px] px-3 text-slate-600 hover:text-[#B91C1C] hover:bg-red-50 rounded-xl transition text-xs font-semibold flex items-center gap-1 border border-slate-200 bg-[#F5F7FA]"
+                    title="Reset all counters"
+                  >
+                    <RotateCcw size={13} />
+                    <span className="hidden sm:inline">Reset</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSave}
+                    disabled={saveSales.isPending}
+                    className="btn-primary min-h-[42px] px-4 sm:px-5 text-xs sm:text-sm font-bold"
+                  >
+                    {saveSales.isPending ? 'Saving…' : 'Save Daily Sales'}
+                  </button>
+                </div>
               </div>
-              <span className="text-[11px] text-gray-500 block truncate mt-0.5 font-medium">
-                Across {selectedCount} unique product{selectedCount !== 1 ? 's' : ''}
-              </span>
             </div>
+          )}
+        </>
+      )}
 
-            <div className="flex items-center gap-2 shrink-0">
+      {/* ── MODE 2: End-of-Day Closing Count ─────────────────────────────────── */}
+      {pageMode === 'closing' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-[#EFEAE0] bg-[#FAF8F4] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div>
+              <p className="font-bold text-[#041C3A]">End-of-Day Shelf Depletion Count</p>
+              <p className="text-slate-600 mt-0.5">
+                Enter remaining units on your shelf tonight. InventIQ auto-calculates cash sales:{' '}
+                <strong className="text-[#041C3A]">Sold = Opening Stock − Remaining Tonight</strong>.
+              </p>
+            </div>
+            {Object.keys(remainingCounts).length > 0 && (
               <button
                 type="button"
-                onClick={() => setCounts({})}
-                className="px-2.5 py-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition text-xs font-semibold flex items-center gap-1 border border-gray-200 bg-gray-50/80"
-                title="Reset all counters"
+                onClick={() => setRemainingCounts({})}
+                className="text-xs font-semibold text-[#007AFF] hover:underline self-start sm:self-center shrink-0"
               >
-                <RotateCcw size={13} />
-                <span className="hidden sm:inline">Reset</span>
+                Clear All Inputs
               </button>
-
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={saveSales.isPending}
-                className="btn-primary py-2 px-4 sm:px-5 text-xs sm:text-sm font-bold shadow-md shadow-[#EC6745]/25 active:scale-95 transition-all"
-              >
-                {saveSales.isPending ? 'Updating…' : 'Save Sales ➔'}
-              </button>
-            </div>
+            )}
           </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {closingProducts.map((p) => {
+              const rawVal = remainingCounts[p._id] ?? '';
+              const hasInput = rawVal !== '';
+              const remaining = hasInput ? Math.max(0, Number(rawVal) || 0) : null;
+              const sold = remaining !== null ? Math.max(0, (p.currentStock || 0) - remaining) : 0;
+
+              return (
+                <div
+                  key={p._id}
+                  className={`bg-white rounded-2xl border p-4 flex items-center justify-between gap-3 transition-all ${
+                    sold > 0 ? 'border-[#007AFF] bg-[#EEF5FF]/30 shadow-sm' : 'border-slate-100 shadow-xs'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-bold text-[#041C3A] text-sm truncate">{p.name}</h4>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mt-1">
+                      <span>Opening: <strong className="text-[#041C3A] nums">{p.currentStock}</strong> {p.unit}</span>
+                      {sold > 0 && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] font-bold nums">
+                          Sold: {sold} {p.unit} (₹{(sold * (p.sellingPrice || 0)).toLocaleString('en-IN')})
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="shrink-0 w-28">
+                    <label className="text-[10px] font-semibold text-slate-500 block mb-1">
+                      Remaining Left
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max={p.currentStock}
+                      placeholder={String(p.currentStock)}
+                      value={rawVal}
+                      onChange={(e) =>
+                        setRemainingCounts((prev) => ({ ...prev, [p._id]: e.target.value }))
+                      }
+                      className="w-full min-h-[42px] px-3 py-1.5 text-sm font-bold text-[#041C3A] bg-[#F5F7FA] border border-slate-200 rounded-xl focus:bg-white focus:border-[#007AFF] focus:outline-none nums"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {closingTotalUnits > 0 && (
+            <div className="fixed bottom-[72px] lg:bottom-6 inset-x-0 z-40 px-3 sm:px-6 pointer-events-none">
+              <div className="pointer-events-auto max-w-3xl mx-auto p-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#DBEAFE] shadow-xl shadow-blue-900/10 flex items-center justify-between gap-3">
+                <div>
+                  <span className="font-bold text-[#041C3A] text-sm sm:text-base nums">
+                    {closingTotalUnits} units depleted
+                    {closingTotalAmount > 0 && (
+                      <span className="text-[#007AFF] font-extrabold ml-1.5">
+                        • ₹{closingTotalAmount.toLocaleString('en-IN')}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[11px] text-slate-500 block">
+                    Across {closingEntries.length} product(s) from shelf count
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSaveClosingCount}
+                  disabled={saveSales.isPending}
+                  className="btn-primary min-h-[42px] px-5 text-xs sm:text-sm font-bold shrink-0"
+                >
+                  {saveSales.isPending ? 'Saving…' : 'Save Closing Count'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── MODE 3: Inline CSV Importer (Vyapar / Khatabook) ─────────────────── */}
+      {pageMode === 'csv' && (
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-6 max-w-2xl mx-auto space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 className="font-bold text-[#041C3A] text-base sm:text-lg flex items-center gap-2">
+              <FileSpreadsheet className="text-[#007AFF]" size={20} />
+              Import Sales from Vyapar / Khatabook CSV
+            </h3>
+          </div>
+
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Export daily sales from <strong>Vyapar</strong>, <strong>Khatabook</strong>, or Excel and upload the CSV here.
+            InventIQ automatically matches your catalog products and updates FEFO inventory batches.
+          </p>
+
+          <form onSubmit={handleDirectUpload} className="space-y-4">
+            <div className="border-2 border-dashed border-[#93C5FD] rounded-2xl p-6 text-center bg-[#F8FBFF] hover:bg-[#EEF5FF]/70 transition-colors">
+              <input
+                type="file"
+                accept=".csv"
+                onChange={handleFileChange}
+                className="hidden"
+                id="csv-inline-input"
+              />
+              <label htmlFor="csv-inline-input" className="cursor-pointer block">
+                <Upload size={28} className="mx-auto text-[#007AFF] mb-2" />
+                <span className="text-xs sm:text-sm font-bold text-[#041C3A] block">
+                  {csvFile ? csvFile.name : 'Click to select CSV file'}
+                </span>
+                <span className="text-[11px] text-slate-500 mt-1 block">Supports standard .csv format</span>
+              </label>
+            </div>
+
+            {csvPreview.length > 0 && (
+              <div className="space-y-2 border border-slate-200 rounded-2xl p-3.5 bg-[#F5F7FA]">
+                <div className="flex items-center justify-between text-xs font-bold text-[#041C3A]">
+                  <span>Parsed Items ({csvPreview.length})</span>
+                  <span className="text-[#007AFF] font-semibold text-[11px]">
+                    {csvPreview.filter((r) => r.matchedProduct).length} matched to inventory
+                  </span>
+                </div>
+
+                <div className="divide-y divide-slate-200/70 text-xs max-h-56 overflow-y-auto pr-1">
+                  {csvPreview.map((row, idx) => (
+                    <div key={idx} className="py-2 flex items-center justify-between gap-2">
+                      <div className="truncate">
+                        <span className="font-semibold text-[#041C3A]">{row.rawName || 'Unnamed'}</span>
+                        {row.matchedProduct ? (
+                          <span className="block text-[10px] text-[#15803D] font-medium">
+                            Matched: {row.matchedProduct.name} (Stock: {row.matchedProduct.currentStock})
+                          </span>
+                        ) : (
+                          <span className="block text-[10px] text-[#B45309] font-medium">
+                            Not matched in catalog (will be skipped)
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-bold text-[#041C3A] bg-white border border-slate-200 px-2.5 py-1 rounded-lg text-[11px] shrink-0 nums">
+                        {row.qty} units
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+              <button
+                type="button"
+                onClick={downloadSampleCsv}
+                className="text-[#007AFF] hover:underline flex items-center gap-1 font-semibold"
+              >
+                <Download size={13} />
+                Download Sample CSV
+              </button>
+              <span className="text-slate-500 text-[11px]">Required headers: Product Name, Quantity</span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={handleLoadCsvIntoCounters}
+                disabled={!csvFile || csvPreview.length === 0}
+                className="btn-outline flex-1 text-xs py-2.5 font-semibold disabled:opacity-40"
+              >
+                Load into Quick-Tap Counters
+              </button>
+
+              <button
+                type="submit"
+                disabled={!csvFile || importingCsv}
+                className="btn-primary flex-1 text-xs py-2.5 font-bold disabled:opacity-40"
+              >
+                {importingCsv ? 'Importing…' : 'Log Directly to Stock'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

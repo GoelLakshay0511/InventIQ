@@ -1,147 +1,54 @@
-import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import SiteFooter from '../components/shared/SiteFooter';
-import useAuthStore from '../store/authStore';
-
-const PRIVACY_STYLES = `
-  .iq-sp-nav-inner { max-width:1200px; margin:0 auto; padding:.875rem 1.5rem; display:flex; align-items:center; justify-content:space-between; }
-  .iq-sp-logo { display:flex; align-items:center; gap:.625rem; text-decoration:none; font-family:'Outfit',sans-serif; font-weight:800; font-size:1.35rem; color:#004F64; white-space:nowrap; }
-  .iq-sp-logo-badge { width:34px; height:34px; min-width:34px; background:#00637C; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1rem; color:#fff; }
-  .iq-sp-nav-right { display:flex; align-items:center; gap:1rem; }
-  .iq-sp-nav-home { color:#6B5F5A; text-decoration:none; font-size:.9rem; font-weight:500; white-space:nowrap; }
-  .iq-sp-cta { background:#EC6745; color:#fff; text-decoration:none; font-size:.9rem; font-weight:600; padding:.45rem 1.15rem; border-radius:8px; box-shadow:0 2px 8px rgba(236,103,69,.3); display:inline-flex; align-items:center; gap:.4rem; white-space:nowrap; }
-  .iq-sp-login-btn { color:#4A413D; text-decoration:none; font-size:.9rem; font-weight:600; padding:.45rem 1rem; border-radius:8px; border:1.5px solid #E4DAD5; white-space:nowrap; }
-  .iq-sp-get-started { background:#EC6745; color:#fff; text-decoration:none; font-size:.9rem; font-weight:600; padding:.45rem 1.15rem; border-radius:8px; box-shadow:0 2px 8px rgba(236,103,69,.3); white-space:nowrap; }
-  .iq-sp-hero { background:linear-gradient(135deg,#002935 0%,#004F64 100%); color:#fff; padding:3.5rem 1.5rem; text-align:center; }
-  .iq-sp-main { max-width:840px; margin:0 auto; padding:3.5rem 1.5rem; flex:1; line-height:1.7; }
-  @media (max-width:640px) {
-    .iq-sp-nav-inner { padding:.6rem 1rem; }
-    .iq-sp-logo { font-size:1.1rem; gap:.4rem; }
-    .iq-sp-logo-badge { width:28px; height:28px; min-width:28px; font-size:.85rem; border-radius:6px; }
-    .iq-sp-nav-home { display:none; }
-    .iq-sp-nav-right { gap:.5rem; }
-    .iq-sp-cta { font-size:.78rem; padding:.38rem .75rem; border-radius:7px; }
-    .iq-sp-login-btn { font-size:.78rem; padding:.38rem .65rem; }
-    .iq-sp-get-started { font-size:.78rem; padding:.38rem .75rem; }
-    .iq-sp-hero { padding:2rem 1rem; }
-    .iq-sp-main { padding:1.75rem 1rem; }
-  }
-`;
-
-const C = {
-  teal50: '#EDF6F9', teal200: '#A4D2E0', teal600: '#00637C', teal700: '#004F64', teal900: '#002935',
-  gray200: '#E4DAD5', gray600: '#6B5F5A', gray900: '#1E1A18',
-};
+import PublicPageShell from '../components/shared/PublicPageShell';
 
 export default function PrivacyPage() {
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const isLoggedIn = !!accessToken;
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }, []);
-
   return (
-    <div style={{ fontFamily: "'Inter',system-ui,sans-serif", background: '#F3ECE9', color: C.gray900, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <style>{PRIVACY_STYLES}</style>
+    <PublicPageShell
+      badge="Privacy & Security"
+      title="Privacy Policy"
+      subtitle="Last Updated: 2026 · Committed to protecting kirana store data privacy"
+      maxWidth="max-w-4xl"
+    >
+      <div className="rounded-xl bg-[#F2F7FF] border border-blue-100 px-5 py-4 mb-8 text-sm text-[#041C3A]">
+        <strong>Summary:</strong> InventIQ does not sell, lease, or distribute your store inventory
+        or sales records to third parties. Your data is used solely for inventory forecasting, batch
+        expiry tracking, and supplier reorder preparation.
+      </div>
 
-      <header style={{ background: '#F3ECE9', borderBottom: `1px solid ${C.gray200}`, position: 'sticky', top: 0, zIndex: 100 }}>
-        <div className="iq-sp-nav-inner">
-          <Link to="/" className="iq-sp-logo">
-            <div className="iq-sp-logo-badge">📦</div>
-            InventIQ
-          </Link>
-          <div className="iq-sp-nav-right">
-            <Link to="/" className="iq-sp-nav-home">Home</Link>
-            {isLoggedIn ? (
-              <Link to="/dashboard" className="iq-sp-cta">
-                Go to Dashboard →
-              </Link>
-            ) : (
-              <>
-                <Link to="/login" className="iq-sp-login-btn">Login</Link>
-                <Link to="/register" className="iq-sp-get-started">Get Started</Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <section className="iq-sp-hero">
-        <div style={{ maxWidth: 800, margin: '0 auto' }}>
-          <h1 style={{ fontFamily: "'Outfit',sans-serif", fontSize: 'clamp(1.75rem, 5vw, 2.75rem)', fontWeight: 800, marginBottom: '.5rem' }}>
-            Privacy Policy
-          </h1>
-          <p style={{ fontSize: 'clamp(.85rem, 2.5vw, 1rem)', color: 'rgba(255,255,255,.8)' }}>
-            Last Updated: October 2026 · Committed to protecting kirana store data privacy
-          </p>
-        </div>
-      </section>
-
-      <main className="iq-sp-main">
-        <div style={{ background: C.teal50, border: `1px solid ${C.teal200}`, padding: '1.25rem 1.5rem', borderRadius: 12, marginBottom: '2.5rem', color: C.teal900, fontSize: '.9375rem' }}>
-          <strong>🔒 Summary:</strong> InventIQ does not sell, lease, or distribute your store inventory or customer sales data to third parties. Your data is used exclusively for generating inventory restock forecasts and facilitating distributor orders.
-        </div>
-
-        <section style={{ marginBottom: '2.5rem' }}>
-          <h2 style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.35rem', fontWeight: 700, color: C.gray900, marginBottom: '.75rem' }}>
-            1. Information We Collect
-          </h2>
-          <p style={{ color: C.gray600, fontSize: '.9375rem', marginBottom: '.75rem' }}>
-            When you register and use InventIQ, we collect the minimum necessary data to fulfill the service:
-          </p>
-          <ul style={{ paddingLeft: '1.25rem', color: C.gray600, fontSize: '.9375rem', display: 'flex', flexDirection: 'column', gap: '.5rem' }}>
-            <li><strong>Store Account Data:</strong> Kirana store name, shopkeeper contact number, and hashed authentication password.</li>
-            <li><strong>Inventory Catalog:</strong> Product names, category classifications, pack sizes, and supplier lead times.</li>
-            <li><strong>Daily Sales Logs:</strong> Units sold per SKU logged via the Quick-Tap counter or CSV upload.</li>
-            <li><strong>Distributor Directory:</strong> Vendor name and WhatsApp phone number used for dispatching order links.</li>
+      <div className="space-y-8 text-sm sm:text-base text-slate-600 leading-relaxed">
+        <section>
+          <h2 className="font-heading text-lg font-bold text-[#041C3A] mb-2">1. Information We Collect</h2>
+          <p className="mb-2">When you register and use InventIQ, we store only what your store workflow requires:</p>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li><strong>Store Account Data:</strong> Owner name, store name, mobile number, pincode, email address, and bcrypt-hashed password.</li>
+            <li><strong>Inventory &amp; Batches:</strong> Product names, categories, carton pack sizes, lead times, batch numbers, and expiry dates.</li>
+            <li><strong>Daily Sales Logs:</strong> Units sold logged via Quick-Tap, voice entry, or CSV import.</li>
+            <li><strong>Distributor Directory:</strong> Supplier names, phone numbers, delivery turnaround logs, and minimum order values.</li>
           </ul>
         </section>
 
-        <section style={{ marginBottom: '2.5rem' }}>
-          <h2 style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.35rem', fontWeight: 700, color: C.gray900, marginBottom: '.75rem' }}>
-            2. How Your Data Is Processed
-          </h2>
-          <p style={{ color: C.gray600, fontSize: '.9375rem', marginBottom: '.75rem' }}>
-            All stored inventory metrics are used strictly within your authorized account context:
-          </p>
-          <ul style={{ paddingLeft: '1.25rem', color: C.gray600, fontSize: '.9375rem', display: 'flex', flexDirection: 'column', gap: '.5rem' }}>
-            <li><strong>Statistical Forecasting:</strong> Running our Weighted Moving Average algorithms during nightly 11 PM IST cron jobs to compute safety stock and reorder points.</li>
-            <li><strong>WhatsApp Order Formatting:</strong> Assembling URL deep links (`wa.me`) with pre-composed item lists for direct messaging.</li>
-            <li><strong>Session Authentication:</strong> Verifying user access through stateless JWT access tokens and secure HTTP-only refresh cookies.</li>
+        <section>
+          <h2 className="font-heading text-lg font-bold text-[#041C3A] mb-2">2. How Data Is Processed</h2>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li><strong>Demand Forecasting:</strong> Weighted Moving Average forecasts and safety stock buffers computed across your store&apos;s own sales logs.</li>
+            <li><strong>WhatsApp Order Formatting:</strong> Generating pre-filled `wa.me` links directly in the browser or app without sharing your database externally.</li>
+            <li><strong>Session Authentication:</strong> Stateless JWT access tokens paired with HTTP-only refresh cookies.</li>
           </ul>
         </section>
 
-        <section style={{ marginBottom: '2.5rem' }}>
-          <h2 style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.35rem', fontWeight: 700, color: C.gray900, marginBottom: '.75rem' }}>
-            3. Data Security &amp; Storage
-          </h2>
-          <p style={{ color: C.gray600, fontSize: '.9375rem' }}>
-            We implement industry-standard database encryption and access controls. Passwords are cryptographically hashed using bcrypt. Your sessions are protected by timed JSON Web Tokens, and databases are hosted on secured MongoDB Atlas infrastructure with strict IP whitelisting.
+        <section>
+          <h2 className="font-heading text-lg font-bold text-[#041C3A] mb-2">3. Security &amp; Storage</h2>
+          <p>
+            Passwords are salted and hashed with bcrypt, OTP codes are SHA-256 hashed with short expiration TTLs, and records persist in MongoDB scoped strictly by user ID.
           </p>
         </section>
 
-        <section style={{ marginBottom: '2.5rem' }}>
-          <h2 style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.35rem', fontWeight: 700, color: C.gray900, marginBottom: '.75rem' }}>
-            4. Third-Party Interactions
-          </h2>
-          <p style={{ color: C.gray600, fontSize: '.9375rem' }}>
-            When you tap &quot;Send via WhatsApp&quot;, InventIQ does not expose your database to WhatsApp or Meta. The application merely generates a client-side link that triggers WhatsApp on your local device. No proprietary inventory data is transmitted to external ad networks.
+        <section>
+          <h2 className="font-heading text-lg font-bold text-[#041C3A] mb-2">4. Support Inquiries</h2>
+          <p>
+            You retain full ownership of your catalog and sales records. Contact <strong>privacy@inventiq.in</strong> for data export or account assistance.
           </p>
         </section>
-
-        <section style={{ marginBottom: '2rem' }}>
-          <h2 style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.35rem', fontWeight: 700, color: C.gray900, marginBottom: '.75rem' }}>
-            5. Store Owner Rights &amp; Support
-          </h2>
-          <p style={{ color: C.gray600, fontSize: '.9375rem' }}>
-            You have full ownership of your catalog and sales records. You may export or request deletion of your store profile and associated historical sales records at any time by contacting us at <strong>privacy@inventiq.in</strong>.
-          </p>
-        </section>
-      </main>
-
-      <SiteFooter />
-
-    </div>
+      </div>
+    </PublicPageShell>
   );
 }

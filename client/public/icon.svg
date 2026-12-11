@@ -1,5 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
+    <!-- Website color scheme background (Electric Blue -> Midnight Navy) -->
+    <linearGradient id="bgSquircle" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#178AFE"/>
+      <stop offset="52%" stop-color="#007AFF"/>
+      <stop offset="100%" stop-color="#021D3A"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx="32%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.18)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+    </radialGradient>
+
+    <!-- Exact original cardboard parcel colors from reference icon -->
     <linearGradient id="boxTop" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#E4BA91"/>
       <stop offset="100%" stop-color="#CE986B"/>
@@ -17,25 +29,22 @@
     </clipPath>
   </defs>
 
-  <!-- Brand Crystal Teal rounded square background -->
-  <rect width="512" height="512" rx="128" fill="#00637C"/>
+  <!-- Website Electric Blue -> Midnight Navy squircle backdrop -->
+  <rect width="512" height="512" rx="128" fill="url(#bgSquircle)"/>
+  <rect width="512" height="512" rx="128" fill="url(#topGlow)"/>
+  <rect x="6" y="6" width="500" height="500" rx="122" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="3"/>
 
-  <!-- Classic cardboard parcel box matching the green reference icon -->
+  <!-- Original cardboard parcel box preserved verbatim -->
   <g clip-path="url(#boxClip)">
-    <!-- Top cardboard face -->
     <path d="M256 138 L360 198 L256 258 L152 198 Z" fill="url(#boxTop)"/>
-
-    <!-- Left cardboard face -->
     <path d="M152 198 L256 258 L256 380 L152 320 Z" fill="url(#boxLeft)"/>
-
-    <!-- Right cardboard face -->
     <path d="M256 258 L360 198 L360 320 L256 380 Z" fill="url(#boxRight)"/>
 
-    <!-- Packing tape across top face and folding onto front-left face -->
+    <!-- Brown packing tape across top face and front-left fold -->
     <path d="M292.4 159 L323.6 177 L219.6 237 L188.4 219 Z" fill="#7D543F"/>
     <path d="M188.4 219 L219.6 237 L219.6 279 L188.4 261 Z" fill="#926956"/>
 
-    <!-- Subtle face creases for crisp 3D depth -->
+    <!-- Subtle face creases -->
     <path d="M152 198 L256 258 L360 198" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2.5"/>
     <path d="M256 258 L256 380" fill="none" stroke="rgba(90,50,25,0.18)" stroke-width="2.5"/>
 
@@ -44,5 +53,5 @@
   </g>
 
   <!-- Brand wordmark -->
-  <text x="50%" y="85%" font-size="54" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" fill="#ffffff" letter-spacing="4" text-anchor="middle">INVENTIQ</text>
+  <text x="50%" y="85%" font-size="54" font-family="'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" fill="#FFFFFF" letter-spacing="4" text-anchor="middle">INVENTIQ</text>
 </svg>

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <defs>
+    <linearGradient id="g1bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8F4FA"/>
+      <stop offset="100%" stop-color="#F5F0FF"/>
+    </linearGradient>
+    <filter id="cardShadow1" x="-8%" y="-8%" width="116%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <rect width="640" height="400" fill="url(#g1bg)"/>
+  <!-- Subtle background grid -->
+  <g stroke="#CBD5E1" stroke-opacity="0.35" stroke-width="1">
+    <line x1="80" y1="0" x2="80" y2="400"/><line x1="160" y1="0" x2="160" y2="400"/>
+    <line x1="240" y1="0" x2="240" y2="400"/><line x1="320" y1="0" x2="320" y2="400"/>
+    <line x1="400" y1="0" x2="400" y2="400"/><line x1="480" y1="0" x2="480" y2="400"/>
+    <line x1="560" y1="0" x2="560" y2="400"/>
+    <line x1="0" y1="80" x2="640" y2="80"/><line x1="0" y1="160" x2="640" y2="160"/>
+    <line x1="0" y1="240" x2="640" y2="240"/><line x1="0" y1="320" x2="640" y2="320"/>
+  </g>
+  <!-- Decorative soft blobs -->
+  <circle cx="540" cy="80" r="76" fill="#EFE8FF" opacity="0.9"/>
+  <circle cx="96" cy="330" r="56" fill="#DFF3FA" opacity="0.9"/>
+
+  <!-- Main dashboard board -->
+  <rect x="64" y="48" width="512" height="304" rx="22" fill="#FFFFFF" filter="url(#cardShadow1)"/>
+  <rect x="64" y="48" width="512" height="44" rx="22" fill="#F8FAFC"/>
+  <rect x="64" y="72" width="512" height="20" fill="#F8FAFC"/>
+  <circle cx="94" cy="70" r="6" fill="#FB8F82"/>
+  <circle cx="114" cy="70" r="6" fill="#FBBF24"/>
+  <circle cx="134" cy="70" r="6" fill="#BDE14D"/>
+  <rect x="164" y="63" width="160" height="14" rx="7" fill="#E2E8F0"/>
+  <rect x="448" y="59" width="104" height="22" rx="11" fill="#EFE8FF"/>
+  <text x="500" y="74" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#7C3AED" text-anchor="middle">SAFETY STOCK</text>
+
+  <!-- Demand bar chart + Safety threshold -->
+  <rect x="92" y="114" width="300" height="212" rx="16" fill="#F8FAFC"/>
+  <!-- Bars -->
+  <rect x="116" y="218" width="28" height="86" rx="7" fill="#7DD3FC"/>
+  <rect x="156" y="188" width="28" height="116" rx="7" fill="#38BDF8"/>
+  <rect x="196" y="206" width="28" height="98" rx="7" fill="#7DD3FC"/>
+  <rect x="236" y="158" width="28" height="146" rx="7" fill="#A78BFA"/>
+  <rect x="276" y="142" width="28" height="162" rx="7" fill="#FB8F82"/>
+  <rect x="316" y="168" width="28" height="136" rx="7" fill="#BDE14D"/>
+  <!-- Safety threshold line -->
+  <line x1="106" y1="202" x2="376" y2="202" stroke="#FB8F82" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <rect x="292" y="182" width="84" height="20" rx="10" fill="#FFE4E0"/>
+  <text x="334" y="196" font-family="system-ui, sans-serif" font-size="10" font-weight="700" fill="#E14D3D" text-anchor="middle">ROP Buffer</text>
+
+  <!-- Right KPI summary stack -->
+  <rect x="412" y="114" width="140" height="98" rx="16" fill="#ECF8C8"/>
+  <text x="430" y="146" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#3F6212">Stock Safety</text>
+  <text x="430" y="184" font-family="system-ui, sans-serif" font-size="30" font-weight="800" fill="#111827">95%</text>
+
+  <rect x="412" y="226" width="140" height="100" rx="16" fill="#FFE4E0"/>
+  <text x="430" y="258" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#9A3412">Auto Alert</text>
+  <text x="430" y="294" font-family="system-ui, sans-serif" font-size="22" font-weight="800" fill="#111827">+2 Days</text>
+</svg>

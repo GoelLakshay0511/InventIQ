@@ -1,194 +1,133 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ReferenceArea,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
 } from 'recharts';
 import toast from 'react-hot-toast';
-import apiClient from '../api/client';
 import {
-  RefreshCw,
-  Package,
   AlertTriangle,
-  TrendingUp,
-  Archive,
-  Coins,
-  X,
-  ShieldAlert,
-  ShoppingCart,
-  MessageCircle,
-  Truck,
-  ArrowRight,
+  ArrowDownRight,
+  ArrowUpRight,
   Clock,
+  Coins,
+  IndianRupee,
+  MessageCircle,
+  MoreVertical,
+  Package,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  X,
 } from 'lucide-react';
+import apiClient from '../api/client';
+import { AnimatedNumber } from '../components/shared/MotionEffects';
 
-/* ── Urgency colour maps (module-level constants — stable references) ────── */
-const urgencyColors = {
-  critical: { bg: 'bg-red-50',    border: 'border-red-200',    badge: 'bg-red-100 text-red-700',       bar: '#ef4444', left: '#ef4444' },
-  high:     { bg: 'bg-orange-50', border: 'border-orange-200', badge: 'bg-orange-100 text-orange-700',  bar: '#f97316', left: '#f97316' },
-  medium:   { bg: 'bg-yellow-50', border: 'border-yellow-200', badge: 'bg-yellow-100 text-yellow-700',  bar: '#eab308', left: '#eab308' },
-  low:      { bg: 'bg-[#EDF6F9]',  border: 'border-[#A4D2E0]',  badge: 'bg-[#D4EAF1] text-[#004F64]',    bar: '#147C9B', left: '#147C9B' },
+const STATUS_PILLS = {
+  critical: { label: 'Critical', cls: 'bg-[#FEE2E2] text-[#B91C1C]' },
+  high: { label: 'Low Stock', cls: 'bg-[#FEF3C7] text-[#B45309]' },
+  ordered: { label: 'Ordered', cls: 'bg-[#E0F2FE] text-[#0369A1]' },
+  medium: { label: 'Watch', cls: 'bg-[#FEF3C7] text-[#B45309]' },
+  low: { label: 'Healthy', cls: 'bg-[#DCFCE7] text-[#15803D]' },
 };
 
-/* ── Skeleton loader — matches dashboard structure ───────────────────────── */
 function DashboardSkeleton() {
   return (
-    <div className="space-y-6">
-      {/* header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="space-y-2">
-          <div className="skeleton h-7 w-32" />
-          <div className="skeleton h-4 w-56" />
-        </div>
-        <div className="skeleton h-10 w-44 rounded-xl" />
-      </div>
-      {/* stat tiles */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[0, 1, 2, 3].map(i => (
-          <div key={i} className="card space-y-3 p-4">
-            <div className="flex items-center justify-between">
-              <div className="skeleton w-9 h-9 rounded-xl" />
-              <div className="skeleton h-4 w-2" />
-            </div>
-            <div className="space-y-2">
-              <div className="skeleton h-3 w-24" />
-              <div className="skeleton h-7 w-16" />
-              <div className="skeleton h-3 w-20" />
-            </div>
+    <div className="space-y-5">
+      <div className="bg-white rounded-2xl border border-slate-100 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="p-5 space-y-3">
+            <div className="skeleton w-9 h-9 rounded-lg" />
+            <div className="skeleton h-3 w-24" />
+            <div className="skeleton h-7 w-28" />
           </div>
         ))}
       </div>
-      {/* quick actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {[0, 1, 2].map(i => <div key={i} className="card skeleton h-16" />)}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-100 p-5 skeleton h-72" />
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-100 p-5 skeleton h-72" />
       </div>
-      {/* chart + alerts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="card skeleton h-72" />
-        <div className="card skeleton h-72" />
-      </div>
+      <div className="bg-white rounded-2xl border border-slate-100 p-5 skeleton h-64" />
     </div>
   );
 }
 
-/** 4-tile KPI card matching Crystal Teal hero + warm-light reference style */
-function StatTile({ icon: Icon, label, value, delta, deltaPositive, dark, to }) {
-  const bg     = dark ? '#00637C' : '#FFFFFF';
-  const fg     = dark ? '#F3ECE9' : '#00637C';
-  const sub    = dark ? '#B8DCE6' : '#8A7D78';
-  const chipBg = dark ? 'rgba(255,255,255,0.14)' : '#EDF6F9';
-
-  const content = (
-    <div
-      className="card-interactive rounded-2xl p-4 flex flex-col justify-between gap-3 cursor-pointer h-full"
-      style={{ background: bg, border: dark ? '1px solid #004F64' : '1px solid #E4DAD5' }}
-    >
-      <div className="flex items-center justify-between">
-        <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: chipBg }}>
-          <Icon size={17} style={{ color: fg }} />
-        </div>
-        <span style={{ color: sub }} aria-hidden="true">⋮</span>
-      </div>
-      <div className="min-w-0">
-        <p className="text-xs font-semibold truncate" style={{ color: sub }}>{label}</p>
-        <div className="flex items-baseline gap-2 mt-1 flex-wrap">
-          <span className="text-xl sm:text-2xl font-black nums leading-tight" style={{ color: fg }}>{value}</span>
-          <span
-            className="text-[11px] sm:text-xs font-bold px-1.5 py-0.5 rounded-md nums shrink-0"
-            style={{
-              color: deltaPositive ? (dark ? '#86efac' : '#16a34a') : (dark ? '#fca5a5' : '#dc2626'),
-              background: deltaPositive
-                ? (dark ? 'rgba(134,239,172,0.18)' : 'rgba(22,163,74,0.12)')
-                : (dark ? 'rgba(252,165,165,0.18)' : 'rgba(220,38,38,0.12)'),
-            }}
-          >
-            {deltaPositive ? '↑' : '↓'} {delta}
-          </span>
-        </div>
-        <p className="text-[11px] mt-0.5" style={{ color: sub }}>vs. last month</p>
-      </div>
-    </div>
-  );
-  return to ? <Link to={to} className="block h-full">{content}</Link> : content;
+/** Format compact rupees on chart axis */
+function formatCompactInr(val) {
+  if (val >= 100000) return `₹${(val / 100000).toFixed(1)}L`;
+  if (val >= 1000) return `₹${Math.round(val / 1000)}k`;
+  return `₹${val}`;
 }
 
-/** Reorder alert card for a single suggestion */
-function ReorderAlertCard({ item, productMap }) {
-  const c = urgencyColors[item.urgency] ?? urgencyColors.low;
-  const pid = item.productId?._id || item.productId || item._id;
-  const p = productMap[pid] || {};
-  const reorderPt = item.reorderPoint ?? p.reorderPoint ?? 0;
-  const name = item.productName || p.name || 'Kirana Item';
-  const unit = item.unit || p.unit || 'units';
+/** Find earliest active batch with an expiry date for display in alerts table */
+function getBatchSummary(product) {
+  const activeBatches = Array.isArray(product?.batches)
+    ? product.batches.filter((b) => (b.quantity || 0) > 0)
+    : [];
+  if (activeBatches.length === 0) return { label: 'No batch', isUrgent: false };
 
-  return (
-    <div
-      className={`rounded-xl border border-l-4 p-3 ${c.bg} ${c.border} transition-all duration-150 hover:shadow-sm`}
-      style={{ borderLeftColor: c.left }}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-gray-800 text-sm truncate" title={name}>
-          {name}
-        </span>
-        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider shrink-0 ${c.badge}`}>
-          {item.urgency}
-        </span>
-      </div>
-      <div className="flex items-center justify-between mt-1.5 text-xs text-gray-500">
-        <p>
-          Stock: <strong className="text-gray-800 nums">{item.currentStock}</strong> {unit}
-          {' · '}Reorder at: <strong className="text-gray-800 nums">{reorderPt}</strong>
-        </p>
-        {item.suggestedOrderQty && (
-          <span className="text-[11px] font-bold text-primary-700 bg-white/80 px-2 py-0.5 rounded-lg border border-primary-200 nums shrink-0 ml-2">
-            Order +{item.suggestedOrderQty}
-          </span>
-        )}
-      </div>
-    </div>
-  );
+  const dated = [...activeBatches]
+    .filter((b) => b.expiryDate)
+    .sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+  const picked = dated[0] || activeBatches[0];
+
+  if (!picked.expiryDate) {
+    return { label: picked.batchNumber || 'Active Batch', isUrgent: false };
+  }
+  const exp = new Date(picked.expiryDate);
+  const daysLeft = Math.ceil((exp.getTime() - Date.now()) / 86400000);
+  const expText = exp.toLocaleDateString('en-IN', { month: '2-digit', year: '2-digit' });
+  return {
+    label: `${picked.batchNumber} • Exp ${expText}`,
+    isUrgent: daysLeft <= 14,
+  };
 }
 
 export default function DashboardPage() {
   const qc = useQueryClient();
+  const [catRange, setCatRange] = useState('30d'); // '30d' | '7d'
+  const [salesRange, setSalesRange] = useState('7d'); // '7d' | '30d'
+  const [tableSearch, setTableSearch] = useState('');
+  const [showDeadStockModal, setShowDeadStockModal] = useState(false);
+  const [chartMenuOpen, setChartMenuOpen] = useState(false);
   const [generatingForecast, setGeneratingForecast] = useState(false);
   const [refreshingSales, setRefreshingSales] = useState(false);
-  const [showDeadStockModal, setShowDeadStockModal] = useState(false);
 
-  const handleRefreshSales = async () => {
-    setRefreshingSales(true);
-    try {
-      await apiClient.post('/sales/refresh-demo');
-      qc.invalidateQueries({ queryKey: ['dead-stock'] });
-      qc.invalidateQueries({ queryKey: ['products'] });
-      qc.invalidateQueries({ queryKey: ['reorder-suggestions'] });
-      qc.invalidateQueries({ queryKey: ['sales-daily'] });
-      toast.success('30 days of sales history refreshed up to today! 🎉');
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to refresh demo sales');
-    } finally {
-      setRefreshingSales(false);
-    }
-  };
+  const thirtyDaysAgoIso = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    d.setUTCHours(0, 0, 0, 0);
+    return d.toISOString();
+  }, []);
 
-  /* ── Close modal on Escape key ─────────────────────────────────────────── */
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setShowDeadStockModal(false);
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setShowDeadStockModal(false);
+        setChartMenuOpen(false);
+      }
     };
-    if (showDeadStockModal) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showDeadStockModal]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
-  /* ── Data fetching ──────────────────────────────────────────────────────── */
-  const { data: suggestions = [], isLoading: loadingSuggestions } = useQuery({
+  /* ── Data Queries (all real InventIQ API endpoints) ───────────────────── */
+  const { data: suggestionDoc = null, isLoading: loadingSuggestions } = useQuery({
     queryKey: ['reorder-suggestions'],
     queryFn: async () => {
       const res = await apiClient.get('/reorder/suggestions');
       const payload = res.data?.data || res.data;
-      return payload?.suggestion?.items || payload?.items || [];
+      return payload?.suggestion || null;
     },
   });
 
@@ -201,6 +140,15 @@ export default function DashboardPage() {
     },
   });
 
+  const { data: distributors = [] } = useQuery({
+    queryKey: ['distributors'],
+    queryFn: async () => {
+      const res = await apiClient.get('/distributors');
+      const payload = res.data?.data || res.data;
+      return payload?.distributors || (Array.isArray(payload) ? payload : []);
+    },
+  });
+
   const { data: deadStockData } = useQuery({
     queryKey: ['dead-stock'],
     queryFn: async () => {
@@ -210,26 +158,26 @@ export default function DashboardPage() {
     },
   });
 
-  const { data: expiryData } = useQuery({
-    queryKey: ['expiry-alerts'],
+  const { data: salesLogs = [] } = useQuery({
+    queryKey: ['sales-history-30d'],
     queryFn: async () => {
-      const res = await apiClient.get('/products/expiry-alerts?days=30');
+      const res = await apiClient.get(
+        `/sales/history?from=${encodeURIComponent(thirtyDaysAgoIso)}&limit=1000`
+      );
       const payload = res.data?.data || res.data;
-      return payload || { summary: { totalAlerts: 0 }, alerts: [] };
+      return Array.isArray(payload?.logs) ? payload.logs : [];
     },
   });
 
-  const expiryAlerts = Array.isArray(expiryData?.alerts) ? expiryData.alerts : [];
-  const expirySummary = expiryData?.summary || { totalAlerts: 0, expiredCount: 0, criticalCount: 0, warningCount: 0, totalAtRiskValue: 0 };
-
-  /* ── Defensive fallbacks ────────────────────────────────────────────────── */
-  const safeSuggestions = Array.isArray(suggestions) ? suggestions : [];
   const safeProducts = Array.isArray(products) ? products : [];
-  const safeDeadStock = deadStockData && typeof deadStockData === 'object'
-    ? deadStockData
-    : { totalTrappedCapital: 0, count: 0, items: [] };
+  const safeDistributors = Array.isArray(distributors) ? distributors : [];
+  const safeSales = Array.isArray(salesLogs) ? salesLogs : [];
+  const safeSuggestions = Array.isArray(suggestionDoc?.items) ? suggestionDoc.items : [];
+  const safeDeadStock =
+    deadStockData && typeof deadStockData === 'object'
+      ? deadStockData
+      : { totalTrappedCapital: 0, count: 0, items: [] };
 
-  /* ── Product Lookup Map ─────────────────────────────────────────────────── */
   const productMap = useMemo(() => {
     const map = {};
     for (const p of safeProducts) {
@@ -238,38 +186,223 @@ export default function DashboardPage() {
     return map;
   }, [safeProducts]);
 
-  /* ── Derived stats ──────────────────────────────────────────────────────── */
-  const totalProducts = safeProducts.length;
-  const inStockCount = safeProducts.filter((p) => (p?.currentStock || 0) > (p?.reorderPoint || 0)).length;
-  const criticalItems = safeSuggestions.filter((s) => s?.urgency === 'critical').length;
-  const lowStockCount = safeProducts.filter((p) => (p?.currentStock || 0) <= (p?.reorderPoint || 0)).length;
-  const totalValue = Math.round(
-    safeProducts.reduce((sum, p) => sum + (p?.currentStock || 0) * (p?.costPrice || p?.sellingPrice || 0), 0)
-  );
+  const distributorMap = useMemo(() => {
+    const map = {};
+    for (const d of safeDistributors) {
+      if (d?._id) map[d._id.toString()] = d;
+    }
+    return map;
+  }, [safeDistributors]);
 
-  const urgencyWeight = { critical: 4, high: 3, medium: 2, low: 1 };
-  const chartData = useMemo(() => {
-    return [...safeSuggestions]
-      .sort((a, b) => (urgencyWeight[b?.urgency] ?? 0) - (urgencyWeight[a?.urgency] ?? 0))
+  /* ── Derived Metrics for Row 1 KPI Strip ──────────────────────────────── */
+  const { monthlySalesValue, salesTrendPct } = useMemo(() => {
+    const now = Date.now();
+    const mid = now - 15 * 86400000;
+    let totalRev = 0;
+    let recent15 = 0;
+    let prior15 = 0;
+
+    for (const log of safeSales) {
+      const pid = log?.productId?._id || log?.productId;
+      const p = pid ? productMap[pid.toString()] : null;
+      const unitPrice = p?.sellingPrice || p?.costPrice || 0;
+      const qty = Number(log?.quantitySold || 0);
+      const rev = qty * unitPrice;
+      totalRev += rev;
+
+      const ts = log?.date ? new Date(log.date).getTime() : 0;
+      if (ts >= mid) recent15 += rev;
+      else prior15 += rev;
+    }
+
+    const trend = prior15 > 0 ? Math.round(((recent15 - prior15) / prior15) * 100) : 0;
+    return { monthlySalesValue: Math.round(totalRev), salesTrendPct: trend };
+  }, [safeSales, productMap]);
+
+  const itemsNearStockout = useMemo(() => {
+    const criticalAndLow = safeSuggestions.length;
+    if (criticalAndLow > 0) return criticalAndLow;
+    return safeProducts.filter((p) => (p?.currentStock || 0) <= (p?.reorderPoint || 0)).length;
+  }, [safeSuggestions, safeProducts]);
+
+  const { avgLeadTime, avgOnTimeRate } = useMemo(() => {
+    if (safeDistributors.length === 0) return { avgLeadTime: '2.0', avgOnTimeRate: 100 };
+    const totalLead = safeDistributors.reduce(
+      (sum, d) => sum + (d?.effectiveLeadTime || d?.deliveryDays || 2),
+      0
+    );
+    const totalRate = safeDistributors.reduce((sum, d) => sum + (d?.onTimeRate ?? 100), 0);
+    return {
+      avgLeadTime: (totalLead / safeDistributors.length).toFixed(1),
+      avgOnTimeRate: Math.round(totalRate / safeDistributors.length),
+    };
+  }, [safeDistributors]);
+
+  /* ── Derived Data for Row 2 Left: Top Selling Categories ──────────────── */
+  const categoryBarData = useMemo(() => {
+    const cutoff = Date.now() - (catRange === '7d' ? 7 : 30) * 86400000;
+    const catTotals = {};
+    let hasSalesData = false;
+
+    for (const log of safeSales) {
+      const ts = log?.date ? new Date(log.date).getTime() : 0;
+      if (ts < cutoff) continue;
+      const pid = log?.productId?._id || log?.productId;
+      const p = pid ? productMap[pid.toString()] : null;
+      const category = p?.category || log?.productId?.category || 'General';
+      const unitVal = p?.sellingPrice || p?.costPrice || 1;
+      catTotals[category] = (catTotals[category] || 0) + Number(log?.quantitySold || 0) * unitVal;
+      hasSalesData = true;
+    }
+
+    if (!hasSalesData) {
+      for (const p of safeProducts) {
+        const category = p?.category || 'General';
+        const val = (p?.currentStock || 0) * (p?.sellingPrice || p?.costPrice || 1);
+        catTotals[category] = (catTotals[category] || 0) + val;
+      }
+    }
+
+    return Object.entries(catTotals)
+      .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
-      .map((s) => {
-        const pid = s?.productId?._id || s?.productId || s?._id;
-        const p = (pid && productMap[pid.toString()]) || {};
-        const name = s?.productName || p.name || 'Item';
-        const reorderPt = s?.reorderPoint ?? p.reorderPoint ?? 0;
-        return {
-          name: name.length > 11 ? name.slice(0, 11) + '…' : name,
-          fullName: name,
-          stock: s?.currentStock ?? p.currentStock ?? 0,
-          reorderPoint: reorderPt,
-          urgency: s?.urgency || 'low',
-        };
-      });
-  }, [safeSuggestions, productMap]);
+      .map(([name, value]) => ({
+        name: name.length > 16 ? `${name.slice(0, 15)}…` : name,
+        fullName: name,
+        value: Math.round(value),
+      }));
+  }, [safeSales, safeProducts, productMap, catRange]);
 
-  /* ── Generate forecast ──────────────────────────────────────────────────── */
+  /* ── Derived Data for Row 2 Right: Daily Sales Area Chart ─────────────── */
+  const { dailySeries, periodRevenueTotal } = useMemo(() => {
+    const daysCount = salesRange === '30d' ? 30 : 7;
+    const byDay = {};
+    const orderedKeys = [];
+    const today = new Date();
+
+    for (let i = daysCount - 1; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const iso = d.toISOString().split('T')[0];
+      orderedKeys.push(iso);
+      byDay[iso] = {
+        key: iso,
+        label:
+          salesRange === '7d'
+            ? d.toLocaleDateString('en-IN', { weekday: 'short' })
+            : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+        sales: 0,
+        units: 0,
+      };
+    }
+
+    let sumRev = 0;
+    for (const log of safeSales) {
+      if (!log?.date) continue;
+      const iso = new Date(log.date).toISOString().split('T')[0];
+      if (!byDay[iso]) continue;
+      const pid = log?.productId?._id || log?.productId;
+      const p = pid ? productMap[pid.toString()] : null;
+      const price = p?.sellingPrice || p?.costPrice || 0;
+      const qty = Number(log?.quantitySold || 0);
+      const rev = Math.round(qty * price);
+      byDay[iso].sales += rev;
+      byDay[iso].units += qty;
+      sumRev += rev;
+    }
+
+    return {
+      dailySeries: orderedKeys.map((k) => byDay[k]),
+      periodRevenueTotal: sumRev,
+    };
+  }, [safeSales, productMap, salesRange]);
+
+  /* ── Derived Data for Row 3: Priority Reorder & Stock Alerts ──────────── */
+  const priorityRows = useMemo(() => {
+    const whatsappMap = suggestionDoc?.whatsappMessages || {};
+    const distOrders = suggestionDoc?.distributorOrders || {};
+    const urgencyWeight = { critical: 4, high: 3, medium: 2, low: 1 };
+
+    const sourceList =
+      safeSuggestions.length > 0
+        ? safeSuggestions
+        : safeProducts
+            .filter((p) => (p?.currentStock || 0) <= (p?.reorderPoint || 0) * 1.2)
+            .slice(0, 8)
+            .map((p) => ({
+              productId: p._id,
+              productName: p.name,
+              currentStock: p.currentStock,
+              reorderPoint: p.reorderPoint,
+              suggestedOrderQty: Math.max(p.packSize || 1, (p.reorderPoint || 5) * 2),
+              suggestedCartons: 1,
+              unit: p.unit,
+              costPrice: p.costPrice,
+              distributorId: p.distributorId?._id || p.distributorId,
+              distributorName: p.distributorId?.name,
+              urgency: p.currentStock <= (p.reorderPoint || 0) ? 'high' : 'low',
+            }));
+
+    const rows = sourceList
+      .map((item) => {
+        const pid = (item?.productId?._id || item?.productId || item?._id || '').toString();
+        const product = productMap[pid] || {};
+        const distId = (
+          item?.distributorId?._id ||
+          item?.distributorId ||
+          product?.distributorId?._id ||
+          product?.distributorId ||
+          ''
+        ).toString();
+        const distributor = distributorMap[distId] || {};
+        const orderInfo = distOrders[distId];
+        const statusKey = orderInfo?.status === 'ordered' ? 'ordered' : item?.urgency || 'low';
+        const batchSummary = getBatchSummary(product);
+        const orderQty = Number(item?.suggestedOrderQty || item?.suggestedQty || product?.packSize || 1);
+        const estCost = Math.round(orderQty * (item?.costPrice || product?.costPrice || 0));
+        const cartons =
+          item?.suggestedCartons || Math.max(1, Math.ceil(orderQty / (product?.packSize || 1)));
+
+        return {
+          id: pid || item.productName,
+          name: item?.productName || product?.name || 'Kirana SKU',
+          unit: item?.unit || product?.unit || 'pcs',
+          supplier:
+            item?.distributorName ||
+            distributor?.name ||
+            product?.distributorId?.name ||
+            'Unassigned Supplier',
+          distributorId: distId || 'general',
+          whatsappLink: whatsappMap[distId]?.link || null,
+          batchLabel: batchSummary.label,
+          batchUrgent: batchSummary.isUrgent,
+          stockLeft: item?.currentStock ?? product?.currentStock ?? 0,
+          daysCoverage:
+            item?.avgDailySales > 0
+              ? `${(item.currentStock / item.avgDailySales).toFixed(1)}d left`
+              : `ROP ${item?.reorderPoint ?? product?.reorderPoint ?? 0}`,
+          suggestedText: `${cartons} ctn (${orderQty} ${item?.unit || product?.unit || 'pcs'})`,
+          estCost,
+          statusKey,
+          urgencyScore: urgencyWeight[item?.urgency] ?? 0,
+        };
+      })
+      .sort((a, b) => b.urgencyScore - a.urgencyScore);
+
+    const q = tableSearch.trim().toLowerCase();
+    if (!q) return rows.slice(0, 6);
+    return rows.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        r.supplier.toLowerCase().includes(q) ||
+        r.batchLabel.toLowerCase().includes(q)
+    );
+  }, [safeSuggestions, safeProducts, productMap, distributorMap, suggestionDoc, tableSearch]);
+
+  /* ── Mutations ────────────────────────────────────────────────────────── */
   const generateForecast = async () => {
     setGeneratingForecast(true);
+    setChartMenuOpen(false);
     try {
       const res = await apiClient.post('/reorder/generate');
       await Promise.all([
@@ -277,457 +410,643 @@ export default function DashboardPage() {
         qc.invalidateQueries({ queryKey: ['products'] }),
         qc.invalidateQueries({ queryKey: ['dead-stock'] }),
       ]);
-      const msg = res.data?.message || 'Forecast generated successfully!';
-      toast.success(msg);
+      toast.success(res.data?.message || 'Forecast updated!');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to generate forecast. Try again.');
+      toast.error(err.response?.data?.message || 'Failed to run forecast.');
     } finally {
       setGeneratingForecast(false);
     }
   };
 
-  const isLoading = loadingSuggestions || loadingProducts;
-  if (isLoading) return <DashboardSkeleton />;
+  const handleRefreshSales = async () => {
+    setRefreshingSales(true);
+    setChartMenuOpen(false);
+    try {
+      await apiClient.post('/sales/refresh-demo');
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['dead-stock'] }),
+        qc.invalidateQueries({ queryKey: ['products'] }),
+        qc.invalidateQueries({ queryKey: ['reorder-suggestions'] }),
+        qc.invalidateQueries({ queryKey: ['sales-history-30d'] }),
+      ]);
+      toast.success('30 days of sales history synced up to today!');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to sync sales');
+    } finally {
+      setRefreshingSales(false);
+    }
+  };
+
+  const quickWhatsApp = useMutation({
+    mutationFn: (distributorId) => apiClient.post('/reorder/whatsapp', { distributorId }),
+    onSuccess: (res) => {
+      const payload = res.data?.data || res.data;
+      const link = payload?.link || Object.values(payload?.links || {})[0]?.link;
+      if (link) {
+        window.open(link, '_blank', 'noopener,noreferrer');
+      } else {
+        toast.error('No supplier WhatsApp number linked yet.');
+      }
+    },
+    onError: (err) => toast.error(err.response?.data?.message || 'Unable to draft WhatsApp link.'),
+  });
+
+  if (loadingSuggestions || loadingProducts) return <DashboardSkeleton />;
 
   return (
-    <div className="space-y-6">
-
-      {/* ── Page header ─────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between flex-wrap gap-2.5 fade-up fade-up-d0">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#00637C]">Dashboard</h2>
-          <p className="text-xs sm:text-sm text-[#8A7D78] mt-0.5 font-normal">Real-time inventory intelligence for your store</p>
-        </div>
-        <button
-          onClick={generateForecast}
-          disabled={generatingForecast}
-          className="btn-primary text-xs sm:text-sm py-2 px-3 sm:py-2.5 sm:px-4 font-semibold"
-        >
-          <RefreshCw size={15} className={generatingForecast ? 'animate-spin' : ''} />
-          <span className="hidden sm:inline">{generatingForecast ? 'Analyzing Trends…' : 'Generate New Forecast'}</span>
-          <span className="sm:hidden">{generatingForecast ? 'Analyzing…' : 'New Forecast'}</span>
-        </button>
-      </div>
-
-      {/* ── Stats row (4-tile reference layout) ─────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 fade-up fade-up-d1">
-        <StatTile icon={Package} label="Total Products" value={totalProducts} delta="+12" deltaPositive dark to="/products" />
-        <StatTile icon={Archive} label="In Stock" value={inStockCount} delta="+8" deltaPositive to="/products" />
-        <StatTile icon={AlertTriangle} label="Low Stock" value={criticalItems || lowStockCount} delta="-5" deltaPositive={false} to="/reorder" />
-        <StatTile icon={Coins} label="Total Inventory Value" value={`₹${totalValue.toLocaleString('en-IN')}`} delta="+7%" deltaPositive dark to="/products" />
-      </div>
-
-      {/* ── Quick Store Operations Hub ───────────────────────────────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3 fade-up fade-up-d3">
-
-        <Link
-          to="/sales/quick-tap"
-          className="card card-interactive p-3 sm:p-3.5 flex items-center justify-between group"
-          style={{ borderColor: '#E4DAD5' }}
-        >
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-[#EDF6F9] text-[#00637C] rounded-xl group-hover:bg-[#00637C] group-hover:text-white transition-all duration-150 shrink-0">
-              <ShoppingCart size={18} />
+    <div className="space-y-5">
+      {/* ── ROW 1: 2x2 MOBILE KPI CARDS + UNIFIED 4-COL DESKTOP STRIP ───── */}
+      <div className="grid grid-cols-2 gap-3 lg:gap-0 lg:grid-cols-4 lg:bg-white lg:rounded-2xl lg:border lg:border-slate-100 lg:shadow-xs lg:divide-x lg:divide-slate-100 fade-up fade-up-d0">
+        {/* KPI 1: Monthly Sales */}
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-3.5 sm:p-4 lg:rounded-none lg:border-0 lg:shadow-none lg:bg-transparent lg:p-5 flex flex-col justify-between gap-2.5 lg:gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="w-8 h-8 lg:w-9 lg:h-9 rounded-xl lg:rounded-lg border border-blue-100 lg:border-slate-100 bg-[#EEF5FF] lg:bg-slate-50 flex items-center justify-center text-[#007AFF] lg:text-[#041C3A] shrink-0">
+              <IndianRupee className="w-4 h-4" />
             </div>
-            <div>
-              <h4 className="text-xs sm:text-sm font-bold text-[#00637C] leading-tight">Log Daily Sales</h4>
-              <p className="text-[10px] sm:text-[11px] text-[#8A7D78] mt-0.5">1-Tap Counter &amp; Voice Input</p>
+            <button
+              type="button"
+              onClick={generateForecast}
+              disabled={generatingForecast}
+              title="Run Fresh Forecast"
+              className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#007AFF] hover:bg-[#EEF5FF]/60 transition cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 lg:w-4 lg:h-4 ${generatingForecast ? 'animate-spin text-[#007AFF]' : ''}`} />
+            </button>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] lg:text-xs font-medium text-[#64748B] truncate">Monthly Sales (30d)</p>
+            <div className="flex flex-col lg:flex-row lg:items-center gap-1.5 lg:gap-2 mt-1">
+              <span className="font-heading text-lg sm:text-xl lg:text-2xl font-extrabold text-[#041C3A] nums leading-tight">
+                <AnimatedNumber value={monthlySalesValue} prefix="₹" duration={850} />
+              </span>
+              <span
+                className={`w-fit inline-flex items-center gap-0.5 text-[10px] lg:text-[11px] font-bold px-2 py-0.5 rounded-full nums ${
+                  salesTrendPct >= 0
+                    ? 'bg-[#DCFCE7] text-[#15803D]'
+                    : 'bg-[#FEE2E2] text-[#B91C1C]'
+                }`}
+              >
+                {salesTrendPct >= 0 ? (
+                  <ArrowUpRight className="w-3 h-3" />
+                ) : (
+                  <ArrowDownRight className="w-3 h-3" />
+                )}
+                {Math.abs(salesTrendPct)}%
+              </span>
             </div>
           </div>
-          <span className="text-[#8A7D78] group-hover:text-[#00637C] text-xs font-semibold flex items-center gap-1 transition-colors duration-150 shrink-0">
-            Open <span className="arrow-slide"><ArrowRight size={13} /></span>
-          </span>
-        </Link>
+        </div>
 
+        {/* KPI 2: Items Near Stockout */}
         <Link
           to="/reorder"
-          className="card card-interactive p-3 sm:p-3.5 flex items-center justify-between group"
-          style={{ borderColor: '#E4DAD5' }}
+          className="bg-white rounded-2xl border border-slate-100 shadow-xs p-3.5 sm:p-4 lg:rounded-none lg:border-0 lg:shadow-none lg:bg-transparent lg:p-5 flex flex-col justify-between gap-2.5 lg:gap-3 hover:bg-slate-50/60 transition"
         >
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-[#EDF6F9] text-[#00637C] rounded-xl group-hover:bg-[#00637C] group-hover:text-white transition-all duration-150 shrink-0">
-              <MessageCircle size={18} />
-            </div>
-            <div>
-              <h4 className="text-xs sm:text-sm font-bold text-[#00637C] leading-tight">WhatsApp POs</h4>
-              <p className="text-[10px] sm:text-[11px] text-[#8A7D78] mt-0.5">1-Tap purchase orders to suppliers</p>
+          <div
+            className={`w-8 h-8 lg:w-9 lg:h-9 rounded-xl lg:rounded-lg border flex items-center justify-center shrink-0 ${
+              itemsNearStockout > 0
+                ? 'border-red-100 bg-[#FEE2E2] text-[#B91C1C] lg:border-slate-100 lg:bg-slate-50 lg:text-[#041C3A]'
+                : 'border-green-100 bg-[#DCFCE7] text-[#15803D] lg:border-slate-100 lg:bg-slate-50 lg:text-[#041C3A]'
+            }`}
+          >
+            <Package className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] lg:text-xs font-medium text-[#64748B] truncate">Near Stockout</p>
+            <div className="flex flex-col lg:flex-row lg:items-center gap-1.5 lg:gap-2 mt-1">
+              <span className="font-heading text-lg sm:text-xl lg:text-2xl font-extrabold text-[#041C3A] nums leading-tight">
+                <AnimatedNumber value={itemsNearStockout} suffix=" SKUs" duration={700} />
+              </span>
+              <span
+                className={`w-fit inline-flex items-center gap-1.5 text-[10px] lg:text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                  itemsNearStockout > 0
+                    ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                    : 'bg-[#DCFCE7] text-[#15803D]'
+                }`}
+              >
+                {itemsNearStockout > 0 && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444] iq-beacon-ring text-[#EF4444]" />
+                )}
+                {itemsNearStockout > 0 ? 'Action Needed' : 'Healthy'}
+              </span>
             </div>
           </div>
-          <span className="text-[#8A7D78] group-hover:text-[#00637C] text-xs font-semibold flex items-center gap-1 transition-colors duration-150 shrink-0">
-            Send <span className="arrow-slide"><ArrowRight size={13} /></span>
-          </span>
         </Link>
 
+        {/* KPI 3: Dead Stock Value */}
+        <button
+          type="button"
+          onClick={() => setShowDeadStockModal(true)}
+          className="bg-white rounded-2xl border border-slate-100 shadow-xs p-3.5 sm:p-4 lg:rounded-none lg:border-0 lg:shadow-none lg:bg-transparent lg:p-5 flex flex-col justify-between gap-2.5 lg:gap-3 text-left hover:bg-slate-50/60 transition cursor-pointer"
+        >
+          <div className="w-8 h-8 lg:w-9 lg:h-9 rounded-xl lg:rounded-lg border border-amber-100 lg:border-slate-100 bg-[#FEF3C7] lg:bg-slate-50 flex items-center justify-center text-[#B45309] lg:text-[#041C3A] shrink-0">
+            <Coins className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] lg:text-xs font-medium text-[#64748B] truncate">Dead Stock Value</p>
+            <div className="flex flex-col lg:flex-row lg:items-center gap-1.5 lg:gap-2 mt-1">
+              <span className="font-heading text-lg sm:text-xl lg:text-2xl font-extrabold text-[#041C3A] nums leading-tight">
+                <AnimatedNumber value={safeDeadStock.totalTrappedCapital || 0} prefix="₹" duration={850} />
+              </span>
+              <span
+                className={`w-fit text-[10px] lg:text-[11px] font-bold px-2 py-0.5 rounded-full nums ${
+                  (safeDeadStock.count || 0) > 0
+                    ? 'bg-[#FEF3C7] text-[#B45309]'
+                    : 'bg-[#DCFCE7] text-[#15803D]'
+                }`}
+              >
+                {safeDeadStock.count || 0} idle SKUs
+              </span>
+            </div>
+          </div>
+        </button>
+
+        {/* KPI 4: Avg Supplier Lead Time */}
         <Link
           to="/distributors"
-          className="card card-interactive p-3 sm:p-3.5 flex items-center justify-between group"
-          style={{ borderColor: '#E4DAD5' }}
+          className="bg-white rounded-2xl border border-slate-100 shadow-xs p-3.5 sm:p-4 lg:rounded-none lg:border-0 lg:shadow-none lg:bg-transparent lg:p-5 flex flex-col justify-between gap-2.5 lg:gap-3 hover:bg-slate-50/60 transition"
         >
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-[#EDF6F9] text-[#00637C] rounded-xl group-hover:bg-[#00637C] group-hover:text-white transition-all duration-150 shrink-0">
-              <Truck size={18} />
-            </div>
-            <div>
-              <h4 className="text-xs sm:text-sm font-bold text-[#00637C] leading-tight">Suppliers Directory</h4>
-              <p className="text-[10px] sm:text-[11px] text-[#8A7D78] mt-0.5">Delivery days &amp; minimum orders</p>
+          <div className="w-8 h-8 lg:w-9 lg:h-9 rounded-xl lg:rounded-lg border border-green-100 lg:border-slate-100 bg-[#DCFCE7] lg:bg-slate-50 flex items-center justify-center text-[#15803D] lg:text-[#041C3A] shrink-0">
+            <Clock className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] lg:text-xs font-medium text-[#64748B] truncate">Supplier Lead Time</p>
+            <div className="flex flex-col lg:flex-row lg:items-center gap-1.5 lg:gap-2 mt-1">
+              <span className="font-heading text-lg sm:text-xl lg:text-2xl font-extrabold text-[#041C3A] nums leading-tight">
+                <AnimatedNumber value={Number(avgLeadTime) || 0} decimals={1} suffix=" Days" duration={750} />
+              </span>
+              <span className="w-fit inline-flex items-center gap-0.5 text-[10px] lg:text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] nums">
+                <ArrowUpRight className="w-3 h-3" />
+                {avgOnTimeRate}% On-Time
+              </span>
             </div>
           </div>
-          <span className="text-[#8A7D78] group-hover:text-[#00637C] text-xs font-semibold flex items-center gap-1 transition-colors duration-150 shrink-0">
-            View <span className="arrow-slide"><ArrowRight size={13} /></span>
-          </span>
         </Link>
       </div>
 
-      {/* ── Trapped Working Capital Alert Banner (Compact & tailored for mobile) ─ */}
-      {safeDeadStock?.totalTrappedCapital > 0 && (
-        <div
-          className="rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-3 fade-up fade-up-d4 transition-all"
-          style={{
-            background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
-            border: '1px solid #fde68a',
-            boxShadow: '0 2px 10px rgba(217,119,6,0.08)',
-          }}
-        >
-          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-            <div className="p-2 sm:p-2.5 rounded-xl shrink-0" style={{ background: '#fde68a', color: '#92400e' }}>
-              <Coins size={18} />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-extrabold text-amber-950 text-sm sm:text-base nums leading-tight truncate">
-                  ₹{(safeDeadStock.totalTrappedCapital || 0).toLocaleString('en-IN')} Dead Stock
-                </span>
-                <span
-                  className="text-[10px] font-bold px-1.5 py-0.2 rounded-full shrink-0"
-                  style={{ background: '#fcd34d', color: '#78350f' }}
-                >
-                  {safeDeadStock.count || 0} slow items
-                </span>
-              </div>
-              <p className="text-[11px] text-amber-800/90 truncate mt-0.5 hidden sm:block">
-                Items sitting idle for 30+ days. Stop reordering to free up working capital.
-              </p>
-              <p className="text-[10px] text-amber-800/90 truncate mt-0.5 sm:hidden">
-                Tap to see slow-moving capital breakdown
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowDeadStockModal(true)}
-            className="px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs font-bold shrink-0 border transition-all active:scale-95 whitespace-nowrap"
-            style={{ background: '#ffffff', borderColor: '#d97706', color: '#92400e' }}
-          >
-            <span className="sm:hidden">View →</span>
-            <span className="hidden sm:inline">View Breakdown →</span>
-          </button>
-        </div>
-      )}
-
-      {/* ── Batch-Wise Expiry Alerts (FEFO) ───────────────────────────────────── */}
-      <div className="card border border-rose-200/80 bg-gradient-to-br from-rose-50/60 to-white space-y-3 fade-up fade-up-d4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-rose-100 text-rose-700 shrink-0">
-              <Clock size={18} />
-            </div>
+      {/* ── ROW 2: TWO SIDE-BY-SIDE RECHARTS CARDS ────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 fade-up fade-up-d1">
+        {/* Left Card: Top Selling Categories (Horizontal Bars) */}
+        <div className="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-100 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 mb-4">
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-bold text-gray-900 text-sm sm:text-base leading-tight">
-                  Batch Expiry Alerts (FEFO)
-                </h3>
-                {expirySummary.expiredCount > 0 && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white">
-                    {expirySummary.expiredCount} Expired
-                  </span>
-                )}
-                {expirySummary.criticalCount > 0 && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">
-                    {expirySummary.criticalCount} Expiring ≤7d
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-gray-500 mt-0.5">
-                {expiryAlerts.length > 0
-                  ? `₹${(expirySummary.totalAtRiskValue || 0).toLocaleString('en-IN')} stock at risk across ${expiryAlerts.length} batch(es). Earliest-expiring batches sell first automatically.`
-                  : 'No batches expiring in the next 30 days. Restock via Invoice OCR or Quick Restock with an expiry date to track FEFO batches.'}
-              </p>
+              <h2 className="font-heading text-base font-bold text-[#041C3A]">
+                Top Selling Categories
+              </h2>
+              <p className="text-[11px] text-[#64748B]">By sales value across kirana aisles</p>
             </div>
-          </div>
-          <Link
-            to={expiryAlerts.length > 0 ? '/products?filter=expiring' : '/products'}
-            className="text-xs font-bold text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 px-3 py-1.5 rounded-xl transition-colors shrink-0"
-          >
-            {expiryAlerts.length > 0 ? 'Manage Batches →' : 'Go to Products →'}
-          </Link>
-        </div>
-
-        {expiryAlerts.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {expiryAlerts.slice(0, 6).map((a) => {
-              const badgeStyle =
-                a.status === 'expired'
-                  ? 'bg-red-100 text-red-700 border-red-200'
-                  : a.status === 'critical'
-                    ? 'bg-orange-100 text-orange-800 border-orange-200'
-                    : 'bg-amber-100 text-amber-800 border-amber-200';
-              const label =
-                a.daysLeft < 0
-                  ? `Expired ${Math.abs(a.daysLeft)}d ago`
-                  : a.daysLeft === 0
-                    ? 'Expires today'
-                    : `Exp in ${a.daysLeft}d`;
-              return (
-                <div
-                  key={`${a.productId}-${a.batchId}`}
-                  className="bg-white rounded-xl border border-gray-200/80 p-3 flex items-center justify-between gap-2 shadow-2xs"
-                >
-                  <div className="min-w-0">
-                    <p className="font-bold text-gray-800 text-xs truncate">{a.productName}</p>
-                    <p className="text-[11px] text-gray-500 mt-0.5 truncate">
-                      Batch <span className="font-semibold text-gray-700">{a.batchNumber}</span> · {a.quantity} {a.unit}
-                    </p>
-                  </div>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${badgeStyle}`}>
-                    {label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* ── Chart + Alert cards ──────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 fade-up fade-up-d5">
-
-        {/* Bar chart */}
-        <div className="card">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h3 className="font-bold text-gray-900 text-base leading-tight">Top 5 Items by Urgency</h3>
-              <span className="text-xs text-gray-400 font-medium">Stock vs Reorder Threshold</span>
-            </div>
+            <select
+              value={catRange}
+              onChange={(e) => setCatRange(e.target.value)}
+              aria-label="Category timeframe"
+              className="text-xs font-semibold text-[#041C3A] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-[#007AFF] cursor-pointer"
+            >
+              <option value="30d">This Month</option>
+              <option value="7d">This Week</option>
+            </select>
           </div>
 
-          {/* Legend */}
-          <div className="flex items-center gap-4 text-xs text-gray-400 mb-4">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: '#f97316' }}></span>
-              Current Stock
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: '#e2e8f0' }}></span>
-              Reorder Point
-            </span>
-          </div>
-
-          {chartData.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-3xl mb-2">📦</p>
-              <p className="text-sm font-semibold text-gray-500">All products have healthy stock!</p>
-              <p className="text-xs text-gray-400 mt-1">Click "Generate New Forecast" to recalculate with latest sales.</p>
+          {categoryBarData.length === 0 ? (
+            <div className="py-12 text-center text-xs text-[#64748B]">
+              Add products or log Quick-Tap sales to visualize top categories.
             </div>
           ) : (
-            <div className="h-[220px] w-full">
+            <div className="h-[235px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} barGap={4} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                <BarChart
+                  data={categoryBarData}
+                  layout="vertical"
+                  margin={{ top: 4, right: 20, left: 0, bottom: 0 }}
+                  barSize={14}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" horizontal={false} />
                   <XAxis
-                    dataKey="name"
-                    tick={{ fontSize: 11, fill: '#94a3b8', fontWeight: 500 }}
+                    type="number"
+                    tickFormatter={formatCompactInr}
+                    tick={{ fontSize: 11, fill: '#94A3B8' }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: '#94a3b8' }}
+                    type="category"
+                    dataKey="name"
+                    width={106}
+                    tick={{ fontSize: 11, fill: '#475569', fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
+                    formatter={(val) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Volume']}
+                    labelFormatter={(_, payload) => payload?.[0]?.payload?.fullName || ''}
                     contentStyle={{
-                      fontSize: '12px',
                       borderRadius: '12px',
-                      boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-                      border: '1px solid #f1f5f9',
-                      padding: '10px 14px',
-                      fontFamily: 'Inter, sans-serif',
+                      border: '1px solid #E2E8F0',
+                      boxShadow: '0 10px 25px rgba(4,28,58,0.08)',
+                      fontSize: '12px',
                     }}
-                    cursor={{ fill: 'rgba(0,0,0,0.03)', radius: 6 }}
-                    formatter={(val, name) => [val, name === 'stock' ? 'Current Stock' : 'Reorder Point']}
                   />
-                  <Bar dataKey="stock" name="stock" radius={[6, 6, 0, 0]}>
-                    {chartData.map((entry) => (
-                      <Cell key={entry.name} fill={urgencyColors[entry.urgency]?.bar ?? '#6b7280'} />
+                  <Bar dataKey="value" radius={[0, 7, 7, 0]}>
+                    {categoryBarData.map((entry, idx) => (
+                      <Cell
+                        key={entry.name}
+                        fill={idx % 2 === 0 ? '#007AFF' : '#BFDBFE'}
+                      />
                     ))}
                   </Bar>
-                  <Bar dataKey="reorderPoint" name="reorderPoint" fill="#e2e8f0" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
         </div>
 
-        {/* Reorder Alerts panel */}
-        <div className="card flex flex-col">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-bold text-gray-900 text-base">
-              Reorder Alerts
-              <span className="ml-2 text-xs text-gray-400 font-normal nums">
-                ({safeSuggestions.length} items)
-              </span>
-            </h3>
-            <Link
-              to="/reorder"
-              className="text-xs text-primary-600 hover:text-primary-700 font-semibold flex items-center gap-1 transition-colors"
-            >
-              Go to Reorders →
-            </Link>
-          </div>
-
-          <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1 scroll-thin flex-1">
-            {safeSuggestions.length === 0 ? (
-              <div className="text-center py-10">
-                <p className="text-2xl mb-1">🎉</p>
-                <p className="text-sm font-semibold text-gray-600">All stock levels are healthy</p>
-                <p className="text-xs text-gray-400 mt-1">No products currently at or below reorder threshold.</p>
+        {/* Right Card: Daily Sales Overview (Smooth Recharts AreaChart) */}
+        <div className="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-100 shadow-xs flex flex-col justify-between">
+          <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
+            <div>
+              <h2 className="font-heading text-base font-bold text-[#041C3A]">
+                Daily Sales Overview
+              </h2>
+              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                <span className="font-heading text-lg font-extrabold text-[#041C3A] nums">
+                  ₹{periodRevenueTotal.toLocaleString('en-IN')}
+                </span>
+                <span className="text-[11px] font-bold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
+                  {salesTrendPct >= 0 ? `↑ ${salesTrendPct}%` : `↓ ${Math.abs(salesTrendPct)}%`} vs prior
+                </span>
               </div>
-            ) : (
-              safeSuggestions.map((item, idx) => {
-                const pid = item.productId?._id || item.productId || item._id || idx;
-                return <ReorderAlertCard key={pid} item={item} productMap={productMap} />;
-              })
-            )}
+            </div>
+
+            <div className="flex items-center gap-2 relative">
+              <select
+                value={salesRange}
+                onChange={(e) => setSalesRange(e.target.value)}
+                aria-label="Sales chart timeframe"
+                className="text-xs font-semibold text-[#041C3A] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-[#007AFF] cursor-pointer"
+              >
+                <option value="7d">Weekly</option>
+                <option value="30d">30 Days</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setChartMenuOpen((v) => !v)}
+                aria-label="Chart options"
+                className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 cursor-pointer"
+              >
+                <MoreVertical className="w-4 h-4" />
+              </button>
+
+              {chartMenuOpen && (
+                <div className="absolute right-0 top-10 w-48 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-30">
+                  <button
+                    type="button"
+                    onClick={generateForecast}
+                    className="w-full text-left px-3.5 py-2 text-xs font-semibold text-[#041C3A] hover:bg-[#F5F7FA] cursor-pointer"
+                  >
+                    Run Demand Forecast
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRefreshSales}
+                    className="w-full text-left px-3.5 py-2 text-xs font-semibold text-[#041C3A] hover:bg-[#F5F7FA] cursor-pointer"
+                  >
+                    Sync Demo Sales to Today
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
-          {safeSuggestions.length > 0 && (
-            <div className="pt-3 mt-3 border-t border-gray-100 flex items-center justify-between gap-2">
-              <span className="text-xs text-gray-500 truncate">
-                {criticalItems > 0 ? (
-                  <span className="text-red-600 font-semibold nums">
-                    {criticalItems} critical item{criticalItems !== 1 ? 's' : ''}
-                  </span>
-                ) : (
-                  <span className="nums">{safeSuggestions.length} items to reorder</span>
+          <div className="h-[225px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={dailySeries} margin={{ top: 8, right: 10, left: -12, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="inventiqSalesArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#007AFF" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#007AFF" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                {/* Subtle alternating column bands matching reference */}
+                {dailySeries.map((pt, i) =>
+                  i % 2 === 1 ? (
+                    <ReferenceArea
+                      key={pt.key}
+                      x1={pt.label}
+                      x2={pt.label}
+                      fill="#F8FAFC"
+                      fillOpacity={0.85}
+                    />
+                  ) : null
                 )}
-              </span>
-              <Link
-                to="/reorder"
-                className="text-xs bg-primary-50 text-primary-700 hover:bg-primary-100 font-semibold px-2.5 py-1.5 sm:px-3 rounded-lg border border-primary-200 transition-colors shrink-0"
-              >
-                <span className="sm:hidden">Send POs →</span>
-                <span className="hidden sm:inline">Review &amp; Send WhatsApp Order →</span>
-              </Link>
-            </div>
-          )}
+                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 11, fill: '#94A3B8' }}
+                  axisLine={false}
+                  tickLine={false}
+                  minTickGap={16}
+                />
+                <YAxis
+                  tickFormatter={formatCompactInr}
+                  tick={{ fontSize: 11, fill: '#94A3B8' }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  cursor={{ stroke: '#94A3B8', strokeDasharray: '4 4' }}
+                  content={({ active, payload, label }) => {
+                    if (!active || !payload?.length) return null;
+                    const row = payload[0].payload;
+                    return (
+                      <div className="bg-white rounded-xl border border-slate-100 shadow-lg px-3.5 py-2.5 text-xs">
+                        <p className="font-bold text-[#041C3A] mb-1">{label}</p>
+                        <p className="text-[#007AFF] font-bold">
+                          Sales: ₹{Number(row.sales).toLocaleString('en-IN')}
+                        </p>
+                        <p className="text-[#64748B] mt-0.5">{row.units} units sold</p>
+                      </div>
+                    );
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="sales"
+                  stroke="#007AFF"
+                  strokeWidth={2.5}
+                  fill="url(#inventiqSalesArea)"
+                  activeDot={{ r: 5, fill: '#007AFF', stroke: '#FFFFFF', strokeWidth: 2 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       </div>
 
-      {/* ── Dead Stock Breakdown Modal ───────────────────────────────────────── */}
+      {/* ── ROW 3: PRIORITY REORDER & STOCK ALERTS ────────────────────────── */}
+      <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-xs space-y-4 fade-up fade-up-d2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="font-heading text-base font-bold text-[#041C3A]">
+              Priority Reorder &amp; Stock Alerts
+            </h2>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Generated from 28-day Weighted Moving Average and batch expiry tracking
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <div className="relative flex-1 sm:w-56">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={tableSearch}
+                onChange={(e) => setTableSearch(e.target.value)}
+                placeholder="Filter SKU or supplier..."
+                className="w-full rounded-lg border border-slate-200 bg-[#F5F7FA] pl-8 pr-3 py-1.5 text-xs text-[#111827] placeholder-[#64748B] focus:bg-white focus:border-[#007AFF] outline-none"
+              />
+            </div>
+
+            <Link
+              to="/reorder"
+              className="btn-outline text-xs py-1.5 px-3.5 min-h-[34px] shrink-0"
+            >
+              See All
+            </Link>
+          </div>
+        </div>
+
+        {priorityRows.length === 0 ? (
+          <div className="py-10 text-center text-sm text-[#64748B]">
+            No urgent reorder alerts right now. Run a forecast or add low-stock items to review suggestions here.
+          </div>
+        ) : (
+          <>
+            {/* Desktop Data Table (md+) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="min-w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-100 text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+                    <th className="py-3 pr-4">Product &amp; Pack</th>
+                    <th className="py-3 px-3">Supplier</th>
+                    <th className="py-3 px-3">Batch / Exp.</th>
+                    <th className="py-3 px-3">Stock Left</th>
+                    <th className="py-3 px-3">Suggested Order</th>
+                    <th className="py-3 px-3">Est. Cost</th>
+                    <th className="py-3 px-3">Status</th>
+                    <th className="py-3 pl-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {priorityRows.map((row) => {
+                    const pill = STATUS_PILLS[row.statusKey] || STATUS_PILLS.low;
+                    return (
+                      <tr key={row.id} className="hover:bg-[#F8FAFC] transition-colors">
+                        <td className="py-3.5 pr-4 font-bold text-[#041C3A] max-w-[200px] truncate">
+                          {row.name}
+                        </td>
+                        <td className="py-3.5 px-3 text-[#475569] max-w-[160px] truncate">
+                          {row.supplier}
+                        </td>
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <span
+                            className={`text-[11px] font-medium ${
+                              row.batchUrgent ? 'text-[#B91C1C] font-bold' : 'text-[#64748B]'
+                            }`}
+                          >
+                            {row.batchLabel}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-3 whitespace-nowrap text-[#041C3A] font-semibold nums">
+                          {row.stockLeft} {row.unit}{' '}
+                          <span className="text-[#64748B] font-normal">({row.daysCoverage})</span>
+                        </td>
+                        <td className="py-3.5 px-3 whitespace-nowrap font-semibold text-[#041C3A] nums">
+                          {row.suggestedText}
+                        </td>
+                        <td className="py-3.5 px-3 whitespace-nowrap font-bold text-[#041C3A] nums">
+                          {row.estCost > 0 ? `₹${row.estCost.toLocaleString('en-IN')}` : '—'}
+                        </td>
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${pill.cls}`}>
+                            {pill.label}
+                          </span>
+                        </td>
+                        <td className="py-3.5 pl-3 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (row.whatsappLink) {
+                                window.open(row.whatsappLink, '_blank', 'noopener,noreferrer');
+                              } else {
+                                quickWhatsApp.mutate(row.distributorId);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EEF5FF] hover:bg-[#DCEBFF] text-[#007AFF] font-bold text-[11px] transition cursor-pointer"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>WhatsApp</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Stacked Cards (< md, zero horizontal scroll) */}
+            <div className="md:hidden space-y-3">
+              {priorityRows.map((row) => {
+                const pill = STATUS_PILLS[row.statusKey] || STATUS_PILLS.low;
+                return (
+                  <div
+                    key={row.id}
+                    className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-[#041C3A] truncate">{row.name}</p>
+                        <p className="text-xs text-[#64748B] truncate">{row.supplier}</p>
+                      </div>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${pill.cls}`}>
+                        {pill.label}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-white rounded-lg p-2.5 border border-slate-100">
+                      <div>
+                        <span className="text-[10px] text-[#64748B] block">Stock Left</span>
+                        <span className="font-bold text-[#041C3A] nums">
+                          {row.stockLeft} {row.unit}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#64748B] block">Suggested Order</span>
+                        <span className="font-bold text-[#007AFF] nums">{row.suggestedText}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#64748B] block">Batch / Exp.</span>
+                        <span
+                          className={`text-[11px] font-semibold ${
+                            row.batchUrgent ? 'text-[#B91C1C]' : 'text-[#041C3A]'
+                          }`}
+                        >
+                          {row.batchLabel}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#64748B] block">Est. Cost</span>
+                        <span className="font-bold text-[#041C3A] nums">
+                          {row.estCost > 0 ? `₹${row.estCost.toLocaleString('en-IN')}` : '—'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (row.whatsappLink) {
+                          window.open(row.whatsappLink, '_blank', 'noopener,noreferrer');
+                        } else {
+                          quickWhatsApp.mutate(row.distributorId);
+                        }
+                      }}
+                      className="w-full min-h-[44px] rounded-xl bg-[#007AFF] hover:bg-[#0062CC] text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Send Order on WhatsApp</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* ── Dead Stock Breakdown Modal ─────────────────────────────────────── */}
       {showDeadStockModal && (
         <div
-          onClick={(e) => { if (e.target === e.currentTarget) setShowDeadStockModal(false); }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)' }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowDeadStockModal(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#021D3A]/45 backdrop-blur-xs"
         >
-          <div
-            className="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto scroll-thin"
-            style={{ borderRadius: '20px', boxShadow: '0 24px 64px rgba(0,0,0,0.20)' }}
-          >
-            {/* Modal header */}
-            <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4" style={{ borderBottom: '1px solid #f1f5f9' }}>
-              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <div className="p-2 rounded-xl shrink-0" style={{ background: '#fde68a', color: '#92400e' }}>
-                  <ShieldAlert size={18} />
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] overflow-y-auto border border-slate-100">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 sticky top-0 bg-white z-10">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center shrink-0">
+                  <ShieldAlert className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-bold text-gray-900 text-base sm:text-lg leading-tight truncate">Dead Capital Analysis</h3>
-                  <p className="text-[11px] sm:text-xs text-gray-400 mt-0.5 truncate">
-                    ₹{(safeDeadStock?.totalTrappedCapital || 0).toLocaleString('en-IN')} locked in {safeDeadStock?.count || 0} slow-moving products
+                  <h3 className="font-heading font-bold text-[#041C3A] text-base truncate">
+                    Dead Stock Breakdown
+                  </h3>
+                  <p className="text-xs text-[#64748B] truncate">
+                    ₹{(safeDeadStock.totalTrappedCapital || 0).toLocaleString('en-IN')} trapped across{' '}
+                    {safeDeadStock.count || 0} slow items (30+ days)
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setShowDeadStockModal(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors shrink-0 ml-2"
-                aria-label="Close"
+                aria-label="Close modal"
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
               >
-                <X size={20} />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Modal body */}
-            <div className="p-4 sm:p-6 space-y-4">
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                  <thead style={{ background: '#F8F5F3', borderBottom: '1px solid #E4DAD5' }}>
-                    <tr>
-                      {['Product', 'Idle Stock', 'Trapped Cash', '30d Sales', 'Actionable AI Advice'].map(h => (
-                        <th key={h} className="px-3 py-2.5 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody style={{ borderTop: '1px solid #E4DAD5' }}>
-                    {safeDeadStock?.items?.length === 0 ? (
-                      <tr>
-                        <td colSpan="5" className="text-center py-8 text-gray-400 text-sm">
-                          No dead stock detected! All inventory items have healthy movement in the last 30 days.
-                        </td>
-                      </tr>
-                    ) : (
-                      safeDeadStock?.items?.map((item) => (
-                        <tr
-                          key={item._id}
-                          className="transition-colors"
-                          style={{ borderBottom: '1px solid #F1ECE9' }}
-                          onMouseEnter={e => e.currentTarget.style.background = '#fffbeb'}
-                          onMouseLeave={e => e.currentTarget.style.background = ''}
-                        >
-                          <td className="px-3 py-3 font-semibold text-gray-800 text-xs">
-                            {item.name}
-                            {item.brand && <span className="block text-[11px] text-gray-400 font-normal">{item.brand}</span>}
-                          </td>
-                          <td className="px-3 py-3 text-gray-600 font-medium text-xs nums">
-                            {item.currentStock} {item.unit}
-                          </td>
-                          <td className="px-3 py-3 font-bold text-red-600 text-xs nums">
-                            ₹{item.trappedCash.toLocaleString('en-IN')}
-                          </td>
-                          <td className="px-3 py-3 text-gray-500 font-medium text-xs nums">
-                            {item.soldIn30d} units
-                          </td>
-                          <td className="px-3 py-3 text-amber-800 font-medium text-xs">
-                            {item.recommendation}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+            <div className="p-5 space-y-4">
+              {safeDeadStock.items?.length === 0 ? (
+                <p className="text-center py-8 text-sm text-[#64748B]">
+                  No dead stock detected! All items moved steadily in the last 30 days.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {safeDeadStock.items.map((item) => (
+                    <div
+                      key={item._id}
+                      className="rounded-xl border border-slate-100 bg-[#F8FAFC] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-[#041C3A] truncate">{item.name}</p>
+                        <p className="text-xs text-[#64748B] mt-0.5">
+                          {item.currentStock} {item.unit} idle · {item.soldIn30d} sold in 30d ·{' '}
+                          {item.recommendation}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-extrabold text-sm text-[#B91C1C] nums">
+                        ₹{item.trappedCash.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
 
-              <div className="p-3.5 rounded-xl text-xs text-gray-600 border border-[#E4DAD5]" style={{ background: '#F8F5F3' }}>
-                💡 <strong>Kirana Insight:</strong> Instead of accepting distributor bulk schemes on slow items, redirect this ₹{(safeDeadStock?.totalTrappedCapital || 0).toLocaleString('en-IN')} to order high-demand items (e.g. Fortune Oil, Parle-G, Milk) that sell out every 2–3 days.
+              <div className="rounded-xl bg-[#FAF8F4] border border-slate-200/70 p-3.5 text-xs text-[#4B5563]">
+                Redirect idle stock cash into fast-moving staples instead of accepting bulk
+                distributor schemes on slow items.
               </div>
             </div>
 
-            {/* Modal footer */}
-            <div className="px-4 sm:px-6 py-3 flex items-center justify-between gap-3 flex-wrap" style={{ borderTop: '1px solid #f1f5f9', background: '#fafbfc', borderRadius: '0 0 20px 20px' }}>
+            <div className="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap bg-slate-50">
               <button
                 type="button"
                 onClick={handleRefreshSales}
                 disabled={refreshingSales}
-                className="text-xs font-semibold px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 flex items-center gap-1.5 transition-all disabled:opacity-60"
-                title="Generates 30 days of realistic sales up to today so active products leave dead stock"
+                className="btn-outline text-xs py-2 px-3 min-h-[36px]"
               >
-                <RefreshCw size={13} className={refreshingSales ? 'animate-spin text-primary-600' : 'text-gray-400'} />
-                {refreshingSales ? 'Syncing to Today…' : '🔄 Sync Sales to Today (Dev)'}
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshingSales ? 'animate-spin' : ''}`} />
+                {refreshingSales ? 'Syncing…' : 'Sync Sales to Today'}
               </button>
-              <button onClick={() => setShowDeadStockModal(false)} className="btn-primary text-xs py-2 px-4">
-                Close &amp; Return
+              <button
+                type="button"
+                onClick={() => setShowDeadStockModal(false)}
+                className="btn-primary text-xs py-2 px-4 min-h-[36px]"
+              >
+                Done
               </button>
             </div>
           </div>

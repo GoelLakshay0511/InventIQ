@@ -22,12 +22,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           toastOptions={{
             duration: 3500,
             style: {
-              borderRadius: '10px',
-              background: '#004F64',
-              color: '#F3ECE9',
-              fontSize: '0.9rem',
+              borderRadius: '12px',
+              background: '#021D3A',
+              color: '#FFFFFF',
+              fontSize: '0.875rem',
             },
-            success: { iconTheme: { primary: '#3D95B2', secondary: '#F3ECE9' } },
+            success: { iconTheme: { primary: '#007AFF', secondary: '#FFFFFF' } },
           }}
         />
       </BrowserRouter>

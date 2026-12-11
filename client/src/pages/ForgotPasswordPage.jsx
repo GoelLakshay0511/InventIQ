@@ -1,136 +1,54 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  KeyRound,
+  Loader2,
+  Lock,
+  Mail,
+  Phone,
+} from 'lucide-react';
 import apiClient from '../api/client';
+import AuthSplitLayout, { AuthInput } from '../components/auth/AuthSplitLayout';
 
-const C = {
-  teal50: '#EDF6F9', teal100: '#D4EAF1', teal200: '#A4D2E0',
-  teal400: '#3D95B2', teal500: '#147C9B', teal600: '#00637C',
-  teal700: '#004F64', teal900: '#002935', teal950: '#001A22',
-  gray100: '#F1ECE9', gray200: '#E4DAD5', gray300: '#D7CBC5',
-  gray400: '#A79C97', gray500: '#8A7D78', gray600: '#6B5F5A',
-  gray700: '#4A413D', gray800: '#2F2A27', gray900: '#1E1A18',
-  accent: '#EC6745', accentDark: '#D4542F',
-  red500: '#ef4444',
-};
-
-/* ── Reusable Input ──────────────────────────────────────────────────────── */
-function InputField({ id, label, type = 'text', placeholder, inputMode, autoComplete, value, onChange, hint, isPhone }) {
-  const [focused, setFocused] = useState(false);
-  const [showPwd, setShowPwd] = useState(false);
-  const isPwd = type === 'password';
-  const resolvedType = isPwd ? (showPwd ? 'text' : 'password') : type;
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '.375rem' }}>
-      <label htmlFor={id} style={{ fontSize: '.875rem', fontWeight: 600, color: C.gray700 }}>
-        {label}
-      </label>
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-        {isPhone && (
-          <div style={{
-            position: 'absolute', left: '0.875rem', display: 'flex', alignItems: 'center', gap: '.35rem',
-            paddingRight: '.6rem', borderRight: `1.5px solid ${C.gray300}`, zIndex: 2, pointerEvents: 'none'
-          }}>
-            <span style={{ fontSize: '1rem', lineHeight: 1 }}>🇮🇳</span>
-            <span style={{ fontSize: '.875rem', fontWeight: 600, color: C.gray600 }}>+91</span>
-          </div>
-        )}
-        <input
-          id={id} name={id} type={resolvedType} inputMode={inputMode}
-          autoComplete={autoComplete} required value={value} onChange={onChange}
-          maxLength={isPhone ? 10 : undefined}
-          placeholder={placeholder}
-          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-          style={{
-            width: '100%', padding: '.8125rem 1rem',
-            paddingLeft: isPhone ? '4.8rem' : '1rem',
-            paddingRight: isPwd ? '3rem' : '1rem',
-            border: `1.5px solid ${focused ? C.teal500 : C.gray200}`,
-            borderRadius: '.75rem', fontSize: '.9375rem', color: C.gray900,
-            background: focused ? '#fff' : C.gray100, outline: 'none',
-            boxShadow: focused ? `0 0 0 3px rgba(0,99,124,.12)` : 'none',
-            transition: 'all .2s', boxSizing: 'border-box',
-          }}
-        />
-        {isPwd && (
-          <button type="button" onClick={() => setShowPwd(v => !v)}
-            style={{ position: 'absolute', right: '.875rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: C.gray400, fontSize: '1rem', lineHeight: 1, padding: 0 }}>
-            {showPwd ? '🙈' : '👁️'}
-          </button>
-        )}
-      </div>
-      {hint && <p style={{ fontSize: '.75rem', color: C.gray400, margin: 0 }}>{hint}</p>}
-    </div>
-  );
+function useCountdown(initial = 0) {
+  const [remaining, setRemaining] = useState(initial);
+  const reset = useCallback((s = 60) => setRemaining(s), []);
+  useEffect(() => {
+    if (remaining <= 0) return;
+    const id = setTimeout(() => setRemaining((r) => r - 1), 1000);
+    return () => clearTimeout(id);
+  }, [remaining]);
+  return { remaining, reset };
 }
 
-/* ── Password strength bar ──────────────────────────────────────────────── */
-function StrengthBar({ password }) {
-  if (!password) return null;
-  const len = password.length;
-  const score = len >= 10 ? 4 : len >= 8 ? 3 : len >= 6 ? 2 : len >= 3 ? 1 : 0;
-  const colors = ['', '#ef4444', '#f97316', C.teal400, C.teal600];
-  const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginTop: '-.25rem' }}>
-      {[1, 2, 3, 4].map(i => (
-        <div key={i} style={{ flex: 1, height: 3, borderRadius: 3, background: i <= score ? colors[score] : C.gray200, transition: 'background .3s' }} />
-      ))}
-      <span style={{ fontSize: '.75rem', fontWeight: 600, color: colors[score] || C.gray400, whiteSpace: 'nowrap', minWidth: 38 }}>{labels[score]}</span>
-    </div>
-  );
-}
-
-/* ── Step indicator ─────────────────────────────────────────────────────── */
-function StepDots({ current, total }) {
-  const labels = ['Find account', 'Verify identity', 'New password'];
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', justifyContent: 'center', marginBottom: '1.75rem' }}>
-      {Array.from({ length: total }, (_, i) => i + 1).map((s, i, arr) => (
-        <div key={s} style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.375rem' }}>
-            <div style={{ width: 26, height: 26, borderRadius: '50%', background: current >= s ? C.teal600 : C.gray200, color: current >= s ? '#fff' : C.gray500, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '.75rem', fontWeight: 700, transition: 'all .3s', flexShrink: 0 }}>
-              {current > s ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg> : s}
-            </div>
-            <span style={{ fontSize: '.75rem', fontWeight: 600, color: current >= s ? C.teal700 : C.gray400, transition: 'color .3s' }}>
-              {labels[s - 1]}
-            </span>
-          </div>
-          {i < arr.length - 1 && (
-            <div style={{ width: 20, height: 2, borderRadius: 2, background: current > s ? C.teal400 : C.gray200, transition: 'background .3s', margin: '0 .1rem' }} />
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ── OTP input boxes ─────────────────────────────────────────────────────── */
-function OtpInput({ value, onChange }) {
+function OtpSixBoxes({ value, onChange }) {
   const refs = useRef([]);
 
-  const handleKey = (i, e) => {
+  const handleKeyDown = (idx, e) => {
     if (e.key === 'Backspace') {
       e.preventDefault();
-      const next = value.slice(0, i) + value.slice(i + 1);
+      const next = value.slice(0, idx) + value.slice(idx + 1);
       onChange(next);
-      if (i > 0) refs.current[i - 1]?.focus();
-    } else if (e.key === 'ArrowLeft' && i > 0) {
-      refs.current[i - 1]?.focus();
-    } else if (e.key === 'ArrowRight' && i < 5) {
-      refs.current[i + 1]?.focus();
+      if (idx > 0) refs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && idx > 0) {
+      refs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && idx < 5) {
+      refs.current[idx + 1]?.focus();
     }
   };
 
-  const handleChange = (i, e) => {
+  const handleInput = (idx, e) => {
     const ch = e.target.value.replace(/\D/g, '').slice(-1);
     if (!ch) return;
     const arr = value.padEnd(6, ' ').split('');
-    arr[i] = ch;
+    arr[idx] = ch;
     const next = arr.join('').trimEnd().slice(0, 6);
     onChange(next);
-    if (i < 5) setTimeout(() => refs.current[i + 1]?.focus(), 0);
+    if (idx < 5) setTimeout(() => refs.current[idx + 1]?.focus(), 0);
   };
 
   const handlePaste = (e) => {
@@ -141,28 +59,26 @@ function OtpInput({ value, onChange }) {
   };
 
   return (
-    <div style={{ display: 'flex', gap: '.625rem', justifyContent: 'center' }}>
-      {[0, 1, 2, 3, 4, 5].map(i => {
+    <div className="flex items-center justify-center gap-2 sm:gap-2.5">
+      {[0, 1, 2, 3, 4, 5].map((i) => {
         const filled = value.length > i;
         return (
           <input
             key={i}
-            ref={el => refs.current[i] = el}
+            ref={(el) => (refs.current[i] = el)}
             type="text"
             inputMode="numeric"
             maxLength={1}
             value={filled ? value[i] : ''}
-            onChange={e => handleChange(i, e)}
-            onKeyDown={e => handleKey(i, e)}
+            onChange={(e) => handleInput(i, e)}
+            onKeyDown={(e) => handleKeyDown(i, e)}
             onPaste={handlePaste}
-            style={{
-              width: 48, height: 56, textAlign: 'center', fontSize: '1.5rem', fontWeight: 700,
-              border: `2px solid ${filled ? C.teal500 : C.gray200}`,
-              borderRadius: '.75rem', outline: 'none', color: C.gray900,
-              background: filled ? C.teal50 : C.gray100,
-              boxShadow: filled ? `0 0 0 3px rgba(0,99,124,.10)` : 'none',
-              transition: 'all .18s', caretColor: 'transparent', boxSizing: 'border-box',
-            }}
+            aria-label={`Reset OTP digit ${i + 1}`}
+            className={`w-10 h-12 sm:w-12 sm:h-13 text-center text-lg font-extrabold rounded-xl border-2 outline-none transition ${
+              filled
+                ? 'border-[#007AFF] bg-[#F2F7FF] text-[#041C3A]'
+                : 'border-slate-200 bg-slate-50 text-[#041C3A] focus:border-[#007AFF] focus:bg-white'
+            }`}
           />
         );
       })}
@@ -170,19 +86,6 @@ function OtpInput({ value, onChange }) {
   );
 }
 
-/* ── Countdown timer hook ────────────────────────────────────────────────── */
-function useCountdown(initial = 0) {
-  const [remaining, setRemaining] = useState(initial);
-  const reset = useCallback((s) => setRemaining(s), []);
-  useEffect(() => {
-    if (remaining <= 0) return;
-    const id = setTimeout(() => setRemaining(r => r - 1), 1000);
-    return () => clearTimeout(id);
-  }, [remaining]);
-  return { remaining, reset };
-}
-
-/* ── Main Page ───────────────────────────────────────────────────────────── */
 export default function ForgotPasswordPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
@@ -201,9 +104,14 @@ export default function ForgotPasswordPage() {
 
   const handleSendOtp = async (e) => {
     e.preventDefault();
-    if (!/^[6-9]\d{9}$/.test(phone)) { toast.error('Please enter a valid 10-digit Indian mobile number.'); return; }
-    if (needsEmail && !email.trim()) { toast.error('Please enter your email address.'); return; }
-    if (needsEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { toast.error('Please enter a valid email address.'); return; }
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      toast.error('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    if (needsEmail && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
+      toast.error('Please enter a valid email address.');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -213,7 +121,7 @@ export default function ForgotPasswordPage() {
       });
       const data = res.data?.data || res.data;
       setMaskedEmail(data?.maskedEmail || email || '');
-      toast.success('Verification code sent!');
+      toast.success('Reset code sent to your email!');
       setOtp('');
       resetCountdown(60);
       setStep(2);
@@ -221,9 +129,9 @@ export default function ForgotPasswordPage() {
       const body = err.response?.data;
       if (body?.needsEmail) {
         setNeedsEmail(true);
-        toast.error(body.message || 'Please provide your email address to continue.');
+        toast.error(body.message || 'Please provide your recovery email to continue.');
       } else {
-        toast.error(body?.message || 'Something went wrong. Please try again.');
+        toast.error(body?.message || 'Unable to send recovery code. Please try again.');
       }
     } finally {
       setLoading(false);
@@ -240,38 +148,46 @@ export default function ForgotPasswordPage() {
       });
       const data = res.data?.data || res.data;
       setMaskedEmail(data?.maskedEmail || maskedEmail);
-      toast.success('New code sent!');
+      toast.success('New reset code sent!');
       setOtp('');
       resetCountdown(60);
     } catch (err) {
       const body = err.response?.data;
-      const wait = body?.waitSeconds;
-      toast.error(body?.message || 'Please wait before requesting a new code.');
-      if (wait) resetCountdown(wait);
+      toast.error(body?.message || 'Please wait before requesting another code.');
+      if (body?.waitSeconds) resetCountdown(body.waitSeconds);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleVerifyStep = (e) => {
+  const handleVerifyCodeStep = (e) => {
     e.preventDefault();
-    if (otp.length < 6) { toast.error('Please enter the full 6-digit code.'); return; }
+    if (otp.length < 6) {
+      toast.error('Please enter all 6 digits.');
+      return;
+    }
     setStep(3);
   };
 
   const handleResetPassword = async (e) => {
     e.preventDefault();
-    if (newPassword.length < 6) { toast.error('Password must be at least 6 characters.'); return; }
-    if (newPassword !== confirmPassword) { toast.error('Passwords do not match.'); return; }
+    if (newPassword.length < 6) {
+      toast.error('Password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error('Passwords do not match.');
+      return;
+    }
 
     setLoading(true);
     try {
       await apiClient.post('/auth/reset-password', { phone, otp, newPassword });
-      toast.success('Password reset successfully! Please sign in with your new password.');
+      toast.success('Password updated! Sign in with your new password.');
       navigate('/login', { replace: true });
     } catch (err) {
       const body = err.response?.data;
-      toast.error(body?.message || 'Reset failed. Please try again.');
+      toast.error(body?.message || 'Reset failed. Please verify your code.');
       if (err.response?.status === 400 || err.response?.status === 429) {
         setStep(2);
       }
@@ -280,201 +196,197 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  const submitBtnStyle = {
-    width: '100%', background: C.accent, color: '#fff', fontWeight: 700,
-    fontSize: '1rem', padding: '.9rem', borderRadius: '.75rem', border: 'none',
-    cursor: 'pointer', boxShadow: `0 4px 16px rgba(236,103,69,.35)`,
-    transition: 'all .2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem',
+  const headings = {
+    1: { title: 'Forgot Password?', sub: 'Enter your registered store phone to recover access' },
+    2: { title: 'Check Your Inbox', sub: `Enter the 6-digit code sent to ${maskedEmail || 'your email'}` },
+    3: { title: 'Set New Password', sub: 'Create a strong new password for your store' },
   };
 
   return (
-    <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap');
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Inter', system-ui, sans-serif; }
-        @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        @keyframes slideDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
-        .iq-fp-card { animation: fadeUp .5s ease both; }
-        .iq-email-reveal { animation: slideDown .3s ease both; }
-        .iq-submit:hover:not(:disabled) { background: ${C.accentDark} !important; box-shadow: 0 8px 24px rgba(236,103,69,.45) !important; transform: translateY(-1px); }
-        .iq-submit:active:not(:disabled) { transform: translateY(0) !important; }
-        .iq-submit:disabled { opacity:.65; cursor:not-allowed; }
-        .iq-link:hover { color: ${C.teal700} !important; text-decoration: underline; }
-        .iq-resend:hover:not(:disabled) { text-decoration: underline; }
-        .iq-resend:disabled { opacity:.5; cursor:not-allowed; }
-        .iq-back:hover { background: ${C.gray200} !important; }
-      `}</style>
-
-      <div style={{
-        minHeight: '100vh',
-        background: `radial-gradient(ellipse 80% 60% at 50% -10%, ${C.teal950}cc 0%, ${C.teal900}88 40%, transparent 70%), ${C.gray100}`,
-        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-        padding: '2rem 1rem', position: 'relative', overflow: 'hidden',
-      }}>
-        <div style={{ position: 'absolute', inset: 0, backgroundImage: `linear-gradient(${C.gray200} 1px, transparent 1px), linear-gradient(90deg, ${C.gray200} 1px, transparent 1px)`, backgroundSize: '40px 40px', opacity: .5 }} />
-        <div style={{ position: 'absolute', width: 600, height: 600, borderRadius: '50%', background: `radial-gradient(circle, ${C.teal600}22 0%, transparent 70%)`, top: -200, left: '50%', transform: 'translateX(-50%)' }} />
-
-        <div className="iq-fp-card" style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 460, background: '#fff', borderRadius: '1.5rem', boxShadow: '0 4px 6px -1px rgba(0,99,124,.07), 0 24px 48px -12px rgba(0,99,124,.18)', border: `1px solid ${C.gray200}`, overflow: 'hidden' }}>
-
-          <div style={{ height: 4, background: `linear-gradient(90deg, ${C.accent}, ${C.accentDark}, ${C.teal600})` }} />
-
-          <div style={{ padding: '2.5rem 2.5rem 2rem' }}>
-
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <div style={{ width: 56, height: 56, background: `linear-gradient(135deg, ${C.teal700}, ${C.teal500})`, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.75rem', marginBottom: '1rem', boxShadow: `0 8px 24px rgba(0,99,124,.35)` }}>🔑</div>
-              <h1 style={{ fontFamily: "'Outfit',sans-serif", fontSize: '1.625rem', fontWeight: 800, color: C.gray900, letterSpacing: '-.02em', marginBottom: '.25rem' }}>Forgot password?</h1>
-              <p style={{ color: C.gray500, fontSize: '.875rem', textAlign: 'center' }}>Reset your password in just 3 quick steps.</p>
+    <AuthSplitLayout
+      mode="reset"
+      heading={headings[step].title}
+      subheading={headings[step].sub}
+    >
+      {/* Compact 3-Step Indicator */}
+      <div className="flex items-center justify-center gap-2 mb-5">
+        {[1, 2, 3].map((s) => (
+          <div key={s} className="flex items-center gap-2">
+            <div
+              className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center transition ${
+                step >= s ? 'bg-[#007AFF] text-white' : 'bg-slate-100 text-slate-400'
+              }`}
+            >
+              {s}
             </div>
-
-            <StepDots current={step} total={3} />
-
-            {step === 1 && (
-              <form onSubmit={handleSendOtp} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
-                <InputField
-                  id="phone" label="Registered mobile number" type="tel"
-                  inputMode="numeric" autoComplete="tel" placeholder="98765 43210"
-                  isPhone={true} value={phone}
-                  onChange={e => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                  hint="Enter the phone number linked to your InventIQ account."
-                />
-
-                {needsEmail && (
-                  <div className="iq-email-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
-                    <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '.75rem', padding: '.875rem 1rem', fontSize: '.8125rem', color: '#92400e', display: 'flex', gap: '.5rem' }}>
-                      <span>⚠️</span>
-                      <span>Your account doesn't have a recovery email on file. Enter an email address below — we'll send your reset code there and also save it for future logins.</span>
-                    </div>
-                    <InputField
-                      id="email" label="Your email address" type="email"
-                      autoComplete="email" placeholder="you@example.com"
-                      value={email}
-                      onChange={e => setEmail(e.target.value)}
-                    />
-                  </div>
-                )}
-
-                <button type="submit" disabled={loading} className="iq-submit" style={submitBtnStyle}>
-                  {loading
-                    ? <><svg style={{ animation: 'spin 1s linear infinite' }} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 12a9 9 0 11-6.219-8.56" /></svg>Sending…</>
-                    : <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>Send Reset Code</>
-                  }
-                </button>
-              </form>
+            {s < 3 && (
+              <div className={`w-7 h-0.5 rounded-full ${step > s ? 'bg-[#007AFF]' : 'bg-slate-200'}`} />
             )}
-
-            {step === 2 && (
-              <form onSubmit={handleVerifyStep} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '.5rem', background: C.teal50, border: `1px solid ${C.teal200}`, borderRadius: '2rem', padding: '.5rem 1rem', fontSize: '.875rem', color: C.teal700, fontWeight: 600, marginBottom: '.5rem' }}>
-                    <span>📧</span>
-                    <span>{maskedEmail}</span>
-                  </div>
-                  <p style={{ fontSize: '.875rem', color: C.gray500 }}>
-                    We sent a 6-digit code to this address.<br />
-                    <span style={{ fontSize: '.8125rem' }}>Check your inbox and spam folder.</span>
-                  </p>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '.875rem' }}>
-                  <label style={{ textAlign: 'center', fontSize: '.875rem', fontWeight: 600, color: C.gray700 }}>Enter verification code</label>
-                  <OtpInput value={otp} onChange={setOtp} />
-                </div>
-
-                <div style={{ textAlign: 'center', fontSize: '.8125rem', color: C.gray500 }}>
-                  Didn't receive it?{' '}
-                  <button type="button" disabled={countdown > 0 || loading} onClick={handleResend} className="iq-resend"
-                    style={{ background: 'none', border: 'none', color: countdown > 0 ? C.gray400 : C.teal600, fontWeight: 600, cursor: countdown > 0 ? 'not-allowed' : 'pointer', padding: 0, fontSize: '.8125rem' }}>
-                    {countdown > 0 ? `Resend in ${countdown}s` : 'Resend code'}
-                  </button>
-                </div>
-
-                <div style={{ display: 'flex', gap: '.75rem' }}>
-                  <button type="button" onClick={() => { setStep(1); setOtp(''); }} className="iq-back"
-                    style={{ padding: '.875rem 1.25rem', borderRadius: '.75rem', border: `1.5px solid ${C.gray300}`, background: C.gray100, color: C.gray600, fontWeight: 600, fontSize: '.9375rem', cursor: 'pointer', transition: 'background .2s', display: 'flex', alignItems: 'center', gap: '.375rem' }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m0 0l7 7m-7-7l7-7" /></svg>
-                    Back
-                  </button>
-                  <button type="submit" disabled={otp.length < 6} className="iq-submit"
-                    style={{ flex: 1, ...submitBtnStyle, width: 'auto' }}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                    Verify Code
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {step === 3 && (
-              <form onSubmit={handleResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '.625rem', background: C.teal50, border: `1px solid ${C.teal200}`, borderRadius: '.875rem', padding: '.75rem 1rem' }}>
-                  <div style={{ width: 28, height: 28, background: C.teal600, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '.875rem', color: C.teal700 }}>Identity verified!</div>
-                    <div style={{ fontSize: '.75rem', color: C.gray500 }}>Set your new password below.</div>
-                  </div>
-                </div>
-
-                <InputField
-                  id="newPassword" label="New password" type="password"
-                  autoComplete="new-password" placeholder="At least 6 characters"
-                  value={newPassword} onChange={e => setNewPassword(e.target.value)}
-                />
-                <StrengthBar password={newPassword} />
-
-                <InputField
-                  id="confirmPassword" label="Confirm new password" type="password"
-                  autoComplete="new-password" placeholder="Re-enter your new password"
-                  value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)}
-                />
-
-                {confirmPassword.length > 0 && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '.375rem', fontSize: '.8125rem', fontWeight: 500, color: newPassword === confirmPassword ? C.teal600 : C.red500 }}>
-                    {newPassword === confirmPassword
-                      ? <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>Passwords match</>
-                      : <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>Passwords don't match</>
-                    }
-                  </div>
-                )}
-
-                <button type="submit" disabled={loading || newPassword !== confirmPassword || newPassword.length < 6} className="iq-submit" style={{ ...submitBtnStyle, marginTop: '.25rem' }}>
-                  {loading
-                    ? <><svg style={{ animation: 'spin 1s linear infinite' }} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 12a9 9 0 11-6.219-8.56" /></svg>Resetting…</>
-                    : <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0110 0v4" /></svg>Reset Password &amp; Sign In</>
-                  }
-                </button>
-              </form>
-            )}
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '.875rem', margin: '1.5rem 0 0' }}>
-              <div style={{ flex: 1, height: 1, background: C.gray200 }} />
-              <Link to="/login" className="iq-link" style={{ fontSize: '.8125rem', color: C.gray500, textDecoration: 'none', whiteSpace: 'nowrap', transition: 'color .2s' }}>
-                ← Back to Sign In
-              </Link>
-              <div style={{ flex: 1, height: 1, background: C.gray200 }} />
-            </div>
           </div>
-
-          <div style={{ background: C.gray100, borderTop: `1px solid ${C.gray200}`, padding: '1rem 2.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.5rem' }}>
-            <Link to="/" className="iq-link" style={{ fontSize: '.8125rem', color: C.gray500, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '.375rem', transition: 'color .2s' }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m0 0l7 7m-7-7l7-7" /></svg>
-              Back to home
-            </Link>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '.375rem', color: C.gray400, fontSize: '.75rem' }}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0110 0v4" /></svg>
-              Secured
-            </div>
-          </div>
-        </div>
-
-        <p style={{ marginTop: '1.5rem', color: C.gray500, fontSize: '.8125rem', textAlign: 'center', position: 'relative', zIndex: 1 }}>
-          © 2026 InventIQ Technologies Inc. · All rights reserved
-        </p>
+        ))}
       </div>
-    </>
+
+      {step === 1 && (
+        <form onSubmit={handleSendOtp} className="space-y-4">
+          <AuthInput
+            id="phone"
+            label="Registered Mobile Number"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel"
+            placeholder="98765 43210"
+            icon={Phone}
+            prefixText="+91"
+            maxLength={10}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+          />
+
+          {needsEmail && (
+            <div className="space-y-3">
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  This older account has no email saved yet. Enter an email below to receive your
+                  code and save it for future recovery.
+                </span>
+              </div>
+              <AuthInput
+                id="email"
+                label="Recovery Email Address"
+                type="email"
+                autoComplete="email"
+                placeholder="owner@store.com"
+                icon={Mail}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-[#007AFF] hover:bg-[#0062CC] disabled:opacity-65 text-white font-bold text-sm py-3 shadow-md shadow-blue-500/25 transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Sending Code...</span>
+              </>
+            ) : (
+              <>
+                <Mail className="w-4 h-4" />
+                <span>Send Reset Code</span>
+              </>
+            )}
+          </button>
+        </form>
+      )}
+
+      {step === 2 && (
+        <form onSubmit={handleVerifyCodeStep} className="space-y-4">
+          <div className="space-y-2 text-center">
+            <OtpSixBoxes value={otp} onChange={setOtp} />
+          </div>
+
+          <div className="text-center text-xs text-slate-500">
+            Didn&apos;t receive it?{' '}
+            <button
+              type="button"
+              disabled={countdown > 0 || loading}
+              onClick={handleResend}
+              className={`font-bold ${
+                countdown > 0
+                  ? 'text-slate-400 cursor-not-allowed'
+                  : 'text-[#007AFF] hover:underline cursor-pointer'
+              }`}
+            >
+              {countdown > 0 ? `Resend in ${countdown}s` : 'Resend Code'}
+            </button>
+          </div>
+
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setStep(1);
+                setOtp('');
+              }}
+              className="px-4 py-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-bold text-[#041C3A] flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back
+            </button>
+            <button
+              type="submit"
+              disabled={otp.length < 6}
+              className="flex-1 rounded-lg bg-[#007AFF] hover:bg-[#0062CC] disabled:opacity-60 text-white font-bold text-sm py-3 shadow-md shadow-blue-500/25 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Verify Code</span>
+            </button>
+          </div>
+        </form>
+      )}
+
+      {step === 3 && (
+        <form onSubmit={handleResetPassword} className="space-y-4">
+          <AuthInput
+            id="newPassword"
+            label="New Password"
+            type="password"
+            autoComplete="new-password"
+            placeholder="At least 6 characters"
+            icon={Lock}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+
+          <AuthInput
+            id="confirmPassword"
+            label="Confirm New Password"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Re-enter your new password"
+            icon={KeyRound}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+          />
+
+          {confirmPassword.length > 0 && (
+            <p
+              className={`text-xs font-semibold ${
+                newPassword === confirmPassword ? 'text-[#007AFF]' : 'text-rose-500'
+              }`}
+            >
+              {newPassword === confirmPassword ? '✓ Passwords match' : 'Passwords do not match'}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading || newPassword !== confirmPassword || newPassword.length < 6}
+            className="w-full rounded-lg bg-[#007AFF] hover:bg-[#0062CC] disabled:opacity-60 text-white font-bold text-sm py-3 shadow-md shadow-blue-500/25 transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Updating Password...</span>
+              </>
+            ) : (
+              <span>Reset Password &amp; Login</span>
+            )}
+          </button>
+        </form>
+      )}
+
+      <p className="mt-5 text-center text-xs text-slate-500">
+        Remember your password?{' '}
+        <Link to="/login" className="font-bold text-[#007AFF] hover:underline">
+          Back to Login
+        </Link>
+      </p>
+    </AuthSplitLayout>
   );
 }
