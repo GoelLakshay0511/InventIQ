@@ -42,8 +42,18 @@ export default function ReportsPage() {
   const { data: salesRes, isLoading: loadingSales } = useQuery({
     queryKey: ['reports-sales-30d'],
     queryFn: async () => {
-      const res = await apiClient.get('/sales/history', { params: { from: fromISO, limit: 500 } });
+      const res = await apiClient.get('/sales/history', { params: { from: fromISO, limit: 1500 } });
       return res.data?.data || res.data || { logs: [] };
+    },
+    staleTime: 60_000,
+  });
+
+  const { data: productsRes } = useQuery({
+    queryKey: ['products'],
+    queryFn: async () => {
+      const res = await apiClient.get('/products');
+      const payload = res.data?.data || res.data;
+      return payload?.products || (Array.isArray(payload) ? payload : []);
     },
     staleTime: 60_000,
   });
@@ -86,11 +96,20 @@ export default function ReportsPage() {
   });
 
   const logs = Array.isArray(salesRes?.logs) ? salesRes.logs : [];
+  const productsList = Array.isArray(productsRes) ? productsRes : [];
   const deadItems = Array.isArray(deadStockRes?.items) ? deadStockRes.items : [];
   const totalTrapped = deadStockRes?.totalTrappedCapital || 0;
   const expiryAlerts = Array.isArray(expiryRes?.alerts) ? expiryRes.alerts : [];
   const distributors = Array.isArray(distributorsRes) ? distributorsRes : [];
   const reorderHistory = Array.isArray(reorderHistoryRes?.suggestions) ? reorderHistoryRes.suggestions : [];
+
+  const priceMap = useMemo(() => {
+    const map = {};
+    for (const p of productsList) {
+      if (p?._id) map[p._id.toString()] = p.sellingPrice || p.costPrice || 0;
+    }
+    return map;
+  }, [productsList]);
 
   // Build daily sales series
   const salesTrendData = useMemo(() => {
@@ -112,13 +131,15 @@ export default function ReportsPage() {
       const key = new Date(log.date || log.createdAt).toISOString().split('T')[0];
       if (!map[key]) continue;
       const qty = Number(log.quantitySold || 0);
-      const rev = Number(log.totalRevenue || qty * (log.productId?.sellingPrice || 0));
+      const pid = (log.productId?._id || log.productId || '').toString();
+      const unitPrice = log.productId?.sellingPrice ?? priceMap[pid] ?? 0;
+      const rev = Number(log.totalRevenue || qty * unitPrice);
       map[key].units += qty;
       map[key].revenue += rev;
     }
 
     return Object.values(map);
-  }, [logs, rangeDays]);
+  }, [logs, priceMap, rangeDays]);
 
   const totalRangeRevenue = salesTrendData.reduce((s, d) => s + d.revenue, 0);
   const totalRangeUnits = salesTrendData.reduce((s, d) => s + d.units, 0);

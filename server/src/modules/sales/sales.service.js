@@ -119,7 +119,7 @@ async function getSalesHistory(userId, { productId, from, to, limit = 100 } = {}
   }
 
   const logs = await SalesLog.find(filter)
-    .populate('productId', 'name unit category')
+    .populate('productId', 'name unit category sellingPrice costPrice')
     .sort({ date: -1 })
     .limit(parseInt(limit));
 
